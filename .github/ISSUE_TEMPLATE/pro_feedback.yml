@@ -1,0 +1,21 @@
+name: "🚀 Pro Feature & Early Bird Wishlist"
+description: "Tell us which Pro workflow would save you the most money or hassle"
+title: "[Pro Feedback]: "
+labels: ["pro-feedback"]
+body:
+  - type: checkboxes
+    id: most_valuable
+    attributes:
+      label: Which VibeFuel Pro capabilities matter most to you?
+      options:
+        - label: "One-click Apple-notarized .dmg installer + auto-updates (no Xcode/Go needed)"
+        - label: "Cache-Drain Anomaly Inspector (catch sessions burning 5x quota)"
+        - label: "Pace-vs-Time push notifications before hitting 429"
+        - label: "Multi-Mac + Remote SSH Linux DevBox unified ledger"
+        - label: "Unified Session Vault & Cursor SQLite -> JSONL backup (iCloud / Obsidian / NAS)"
+        - label: "Auto-resume Claude Code tasks when 5h window resets"
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Anything else that would make VibeFuel Pro ($19 Solo / $39 Multi-Host) a no-brainer for you?
+      placeholder: "Share your current AI subscription stack and pain points..."

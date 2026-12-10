@@ -1,0 +1,13 @@
+/bin/
+/dist/
+*.app/
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+.DS_Store
+.env
+.env.*
+*.local
+*.override.yaml
+coverage.out

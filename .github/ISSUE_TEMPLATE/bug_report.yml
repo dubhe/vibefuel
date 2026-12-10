@@ -1,0 +1,34 @@
+name: "🐛 Bug Report"
+description: "Report an inaccurate quota reading, UI glitch, or installation issue"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System
+      options:
+        - "macOS 15 Sequoia (Apple Silicon)"
+        - "macOS 14 Sonoma (Apple Silicon)"
+        - "macOS (Intel)"
+        - "Linux (x86_64 / ARM64)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: providers
+    attributes:
+      label: Affected AI Providers
+      options:
+        - label: Claude Code
+        - label: OpenAI Codex
+        - label: Cursor
+        - label: Google Antigravity / Gemini
+        - label: External Plugin
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: "Please do NOT paste any API keys, tokens, or private paths."
+      placeholder: "Expected vs actual behavior..."
+    validations:
+      required: true

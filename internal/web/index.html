@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VibeFuel — AI Subscription Fuel Gauge</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #171a23;
+    --surface-2: #1f2431;
+    --border: rgba(255,255,255,0.08);
+    --text: #f3f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --pro: #a78bfa;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --crit: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.is-popover { width: 496px; max-width: 496px; }
+  .shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  body.is-popover .shell { max-width: 496px; padding: 12px 14px 14px; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .pro-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(167,139,250,0.16);
+    color: #c4b5fd;
+    border: 1px solid rgba(167,139,250,0.34);
+  }
+  .controls { display: flex; align-items: center; gap: 6px; }
+  .seg-btn, .icon-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .seg-btn.active, .seg-btn:hover, .icon-btn:hover {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: rgba(255,255,255,0.18);
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .tab {
+    text-align: center;
+    padding: 6px 8px;
+    border-radius: 7px;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: transparent;
+  }
+  .tab.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  .pulse-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pulse-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .pulse-lbl { font-size: 11px; color: var(--muted); }
+  .pulse-val { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pulse-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .recs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .rec-item {
+    background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.22);
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    color: #e0f2fe;
+  }
+
+  .pool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 10px;
+  }
+  body.is-popover .pool-grid { grid-template-columns: 1fr; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title { font-weight: 700; font-size: 13.5px; }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .badge-status {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .h-good { color: var(--good); background: rgba(52,211,153,0.13); }
+  .h-warn { color: var(--warn); background: rgba(251,191,36,0.14); }
+  .h-crit { color: var(--crit); background: rgba(248,113,113,0.16); }
+  .h-pending { color: var(--muted); background: var(--surface-2); }
+
+  .win-row { margin-top: 9px; }
+  .win-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  .win-lbl { font-weight: 600; color: #e2e8f0; }
+  .win-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.09);
+    overflow: visible;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width .25s ease;
+  }
+  .fill-good { background: linear-gradient(90deg, #10b981, #34d399); }
+  .fill-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .fill-crit { background: linear-gradient(90deg, #ef4444, #f87171); }
+  .pace-tick {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    background: #ffffff;
+    border-radius: 2px;
+    box-shadow: 0 0 4px rgba(0,0,0,0.8);
+  }
+
+  .sub-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .anomaly-box {
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.28);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .anomaly-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    color: #fca5a5;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .table-list { display: flex; flex-direction: column; gap: 6px; }
+  .sess-row {
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .sess-main { min-width: 0; flex: 1; }
+  .sess-title {
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sess-sub { font-size: 11px; color: var(--muted); }
+  .sess-right { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .footer-bar {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .input-row { display: flex; gap: 6px; margin-top: 8px; }
+  .txt-in {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell" id="appRoot">
+  <div class="topbar">
+    <div class="brand">
+      <span>⛽ VibeFuel</span>
+      <span class="ver-pill" id="verTag">v0.1.0</span>
+      <span class="pro-pill" id="proBadge">PRO</span>
+    </div>
+    <div class="controls">
+      <button class="seg-btn" id="btnMetric" onclick="toggleMetric()">Left %</button>
+      <button class="seg-btn" id="btnLang" onclick="toggleLang()">EN</button>
+      <button class="icon-btn" id="btnFeedback" onclick="openExternal('https://github.com/dubhe/vibefuel/issues/new/choose')" title="Feedback &amp; Feature Requests">💬</button>
+      <button class="icon-btn" id="btnRefresh" onclick="refreshAll()" title="Refresh">↻</button>
+      <button class="icon-btn hidden" id="btnExpand" onclick="openFullDashboard()" title="Open Full Dashboard">↗</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabGauges" onclick="switchTab('gauges')">⛽ Fuel Tanks</button>
+    <button class="tab" id="tabLedger" onclick="switchTab('ledger')">📒 Token Ledger</button>
+    <button class="tab" id="tabPrefs" onclick="switchTab('prefs')">⚙️ Pro &amp; Prefs</button>
+  </div>
+
+  <!-- TAB 1: FUEL GAUGES -->
+  <div id="viewGauges">
+    <div class="pulse-strip" id="pulseStrip"></div>
+    <div class="recs" id="recsBox"></div>
+    <div class="pool-grid" id="poolsGrid"></div>
+  </div>
+
+  <!-- TAB 2: TOKEN LEDGER & CACHE DIAGNOSTICS -->
+  <div id="viewLedger" class="hidden">
+    <div class="sub-tabs" id="ledgerWinTabs"></div>
+    <div id="anomalyContainer"></div>
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title" id="ledgerListTitle">Top Sessions</div>
+        <div class="card-sub" id="ledgerSummarySub"></div>
+      </div>
+      <div class="table-list" id="sessionsList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PRO & PREFS -->
+  <div id="viewPrefs" class="hidden">
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-title" id="prefDensityTitle">macOS Menu Bar Style</div>
+      <div class="card-sub" id="prefDensitySub" style="margin-bottom:8px;">Adjust top status bar capsule density</div>
+      <div class="sub-tabs" id="densityBtns"></div>
+    </div>
+    <div class="card" style="margin-bottom:10px;">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title" id="vaultCardTitle">📦 Unified Session Vault</div>
+          <div class="card-sub" id="vaultCardSub">Consolidate Claude, Codex, Antigravity &amp; Cursor SQLite chats into clean JSONL</div>
+        </div>
+        <button class="seg-btn active" id="btnSyncVault" onclick="syncVaultNow()">Sync Now</button>
+      </div>
+      <div class="card-sub" id="vaultStatsLine" style="word-break:break-all;"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title" id="proCardTitle">VibeFuel Pro Features</div>
+          <div class="card-sub" id="proCardSub">100% Local-First · Offline Ed25519 hardware-bound lease</div>
+        </div>
+        <span class="pro-pill" id="proCardBadge">PRO</span>
+      </div>
+      <div class="card-sub" id="deviceIdLine" style="margin-top:4px;"></div>
+      <div class="table-list" id="proFeatureList" style="margin-top:8px;"></div>
+      <div class="sub-tabs" style="margin-top:10px;margin-bottom:4px;">
+        <button class="seg-btn active" id="btnEarlyBird" onclick="openUpgrade()" style="border-color:rgba(251,191,36,0.45);color:#fde68a;">⚡ Get Pro License ($19 Early Bird)</button>
+        <button class="seg-btn" id="btnReqProvider" onclick="openExternal('https://github.com/dubhe/vibefuel/issues/new?template=provider_request.yml')">🔌 Vote Next Provider</button>
+      </div>
+      <div class="input-row">
+        <input class="txt-in" id="licenseInput" placeholder="Creem License Key or VF1.xxx" />
+        <button class="seg-btn active" onclick="saveLicense()" id="btnActivate">Activate</button>
+        <button class="seg-btn hidden" onclick="deactivateLicense()" id="btnDeactivate" style="color:var(--crit);">Deactivate</button>
+      </div>
+      <div class="card-sub" id="licenseMsgLine" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <span id="footerLegend">│ Vertical tick = billing cycle time elapsed</span>
+    <span id="footerHost"></span>
+  </div>
+</div>
+
+<script>
+const IS_POPOVER = window.location.pathname.indexOf('/popover') === 0;
+if (IS_POPOVER) {
+  document.body.classList.add('is-popover');
+  document.getElementById('btnExpand').classList.remove('hidden');
+}
+
+const I18N = {
+  en: {
+    tabGauges: '⛽ Fuel Tanks',
+    tabLedger: '📒 Token Ledger',
+    tabPrefs: '⚙️ Pro & Prefs',
+    metricLeft: 'Fuel Left %',
+    metricUsed: 'Used %',
+    today: 'Today',
+    week: 'Last 7d',
+    month: 'This Month',
+    all: 'All Time',
+    cacheHit: 'Cache Hit',
+    legend: '│ Vertical tick = % of billing cycle time elapsed',
+    anomalyHdr: '💸 Cache-Drain Sessions (<55% Cache Hit)',
+    topSessions: 'High-Burn Sessions',
+    noSessions: 'No local token sessions recorded in this window yet.',
+    densityTitle: 'macOS Menu Bar Density',
+    densitySub: 'Choose how VibeFuel appears next to your MacBook notch',
+    vaultTitle: '📦 Unified Session Vault',
+    vaultSub: 'Prevents 30-day Claude log purge & unpacks Cursor SQLite into clean JSONL',
+    vaultBtn: 'Sync Vault',
+    vaultEmpty: 'No archived sessions yet — click Sync Vault to consolidate all local transcripts.',
+    proTitle: 'VibeFuel Pro Capabilities',
+    proSub: '100% local read-only · Offline Ed25519 verification (<0.1ms)',
+    activate: 'Activate Key',
+    deactivate: 'Free Slot',
+    earlyBird: '⚡ Get Pro License ($19 Early Bird)',
+    reqProvider: '🔌 Vote Next Provider',
+    wasted: 'extra burn'
+  },
+  zh: {
+    tabGauges: '⛽ 实时油表',
+    tabLedger: '📒 Token 账本',
+    tabPrefs: '⚙️ Pro 与设置',
+    metricLeft: '显示: 余量%',
+    metricUsed: '显示: 已用%',
+    today: '今日',
+    week: '近 7 天',
+    month: '本月',
+    all: '全量',
+    cacheHit: '缓存命中',
+    legend: '│ 白色竖线 = 当前计费周期已过去的时间比例',
+    anomalyHdr: '💸 低缓存烧钱异常会话 (<55% 命中)',
+    topSessions: '高消耗会话排行',
+    noSessions: '当前时间窗口暂无本地会话消耗记录。',
+    densityTitle: 'macOS 顶部菜单栏样式',
+    densitySub: '适配带刘海的 MacBook 到外接宽屏显示器',
+    vaultTitle: '📦 全终端与 Cursor 会话永久归集库',
+    vaultSub: '防 Claude 30 天清库丢失，自动将 Cursor SQLite 解包归集为独立 JSONL',
+    vaultBtn: '立即归集',
+    vaultEmpty: '尚未执行会话归集 —— 点击「立即归集」即可一键备份本机全部对话文件。',
+    proTitle: 'VibeFuel Pro 进阶权益',
+    proSub: '100% 纯本地只读解析 · Ed25519 离线硬件绑定验签',
+    activate: '激活密钥',
+    deactivate: '解绑本机',
+    earlyBird: '⚡ 获取 Pro 永久激活码 ($19 早鸟买断)',
+    reqProvider: '🔌 投票新 AI 渠道',
+    wasted: '多烧额度'
+  }
+};
+
+let state = {
+  lang: (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en',
+  metricMode: 'remaining',
+  menubarMode: 'compact',
+  tab: 'gauges',
+  ledgerWin: 'week',
+  snap: null,
+  ledger: null
+};
+
+function t(k) {
+  const dict = I18N[state.lang] || I18N.en;
+  return dict[k] || I18N.en[k] || k;
+}
+
+function fmtNum(v, digits) {
+  return Number(v || 0).toFixed(digits);
+}
+
+function fmtTokens(n) {
+  const v = Number(n || 0);
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+  return String(Math.round(v));
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function postNative(payload) {
+  try {
+    if (window.webkit && window.webkit.messageHandlers) {
+      if (window.webkit.messageHandlers.vfBridge) {
+        window.webkit.messageHandlers.vfBridge.postMessage(payload);
+      } else if (window.webkit.messageHandlers.qhubBridge) {
+        window.webkit.messageHandlers.qhubBridge.postMessage(payload);
+      }
+    }
+  } catch (_) {}
+}
+
+function requestNativeResize() {
+  if (!IS_POPOVER) return;
+  requestAnimationFrame(() => {
+    const h = document.getElementById('appRoot').scrollHeight + 8;
+    postNative({ action: 'resize', width: 496, height: h });
+  });
+}
+
+function openFullDashboard() {
+  postNative({ action: 'openDashboard', tab: state.tab });
+}
+
+function openExternal(url) {
+  if (IS_POPOVER && window.webkit && window.webkit.messageHandlers) {
+    postNative({ action: 'openURL', url });
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
+function openUpgrade() {
+  const url = (state.snap && state.snap.entitlement && state.snap.entitlement.upgrade_url) || 'https://vibefuel.pages.dev/#pricing';
+  openExternal(url);
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  ['gauges', 'ledger', 'prefs'].forEach(id => {
+    const cap = id.charAt(0).toUpperCase() + id.slice(1);
+    document.getElementById('view' + cap).classList.toggle('hidden', id !== tab);
+    document.getElementById('tab' + cap).classList.toggle('active', id === tab);
+  });
+  if (tab === 'ledger' && !state.ledger) {
+    loadLedger();
+  }
+  renderAll();
+}
+
+function toggleLang() {
+  state.lang = state.lang === 'en' ? 'zh' : 'en';
+  renderAll();
+}
+
+async function toggleMetric() {
+  const next = state.metricMode === 'remaining' ? 'used' : 'remaining';
+  state.metricMode = next;
+  renderAll();
+  try {
+    await fetch('/api/menubar/prefs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ metric_mode: next })
+    });
+    postNative({ action: 'reloadBar' });
+  } catch (_) {}
+}
+
+async function setMenuDensity(mode) {
+  state.menubarMode = mode;
+  renderAll();
+  try {
+    await fetch('/api/menubar/prefs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode })
+    });
+    postNative({ action: 'reloadBar' });
+  } catch (_) {}
+}
+
+async function saveLicense() {
+  const key = (document.getElementById('licenseInput').value || '').trim();
+  const msgEl = document.getElementById('licenseMsgLine');
+  if (!key) return;
+  if (msgEl) msgEl.textContent = state.lang === 'zh' ? '正在验证并签发离线证书…' : 'Verifying & signing offline Ed25519 lease…';
+  try {
+    const res = await fetch('/api/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ license_key: key })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      if (msgEl) msgEl.textContent = '❌ ' + (data.error || 'Activation failed');
+      return;
+    }
+    document.getElementById('licenseInput').value = '';
+    if (msgEl) msgEl.textContent = state.lang === 'zh' ? '✅ 已成功激活离线证书！' : '✅ Offline Ed25519 license activated!';
+    await refreshAll();
+  } catch (err) {
+    if (msgEl) msgEl.textContent = '❌ ' + err;
+  }
+}
+
+async function deactivateLicense() {
+  const msgEl = document.getElementById('licenseMsgLine');
+  try {
+    const res = await fetch('/api/license/deactivate', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      if (msgEl) msgEl.textContent = '❌ ' + (data.error || 'Deactivation failed');
+      return;
+    }
+    if (msgEl) msgEl.textContent = state.lang === 'zh' ? '✅ 已解绑本机并释放激活槽位。' : '✅ Device deactivated & slot released.';
+    await refreshAll();
+  } catch (err) {
+    if (msgEl) msgEl.textContent = '❌ ' + err;
+  }
+}
+
+async function syncVaultNow() {
+  const btn = document.getElementById('btnSyncVault');
+  const line = document.getElementById('vaultStatsLine');
+  if (btn) btn.disabled = true;
+  if (line) line.textContent = state.lang === 'zh' ? '正在扫描并增量归集本地终端与 Cursor 会话…' : 'Incrementally archiving local terminal & Cursor SQLite transcripts…';
+  try {
+    const res = await fetch('/api/archive/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    if (res.ok && data.ok && data.summary) {
+      const s = data.summary;
+      if (line) {
+        line.textContent = state.lang === 'zh'
+          ? `✅ 归集完成：新增/更新 ${s.copied_files + s.exported_cursor} 个会话，跳过未变更 ${s.skipped_unchanged} 个 → ${s.vault_dir}`
+          : `✅ Vault synced: ${s.copied_files + s.exported_cursor} updated, ${s.skipped_unchanged} unchanged → ${s.vault_dir}`;
+      }
+      await loadQuotas(true);
+      renderAll();
+    } else if (line) {
+      line.textContent = '❌ ' + (data.error || 'Archive sync failed');
+    }
+  } catch (err) {
+    if (line) line.textContent = '❌ ' + err;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function loadQuotas(force) {
+  const res = await fetch(force ? '/api/quotas?refresh=1' : '/api/quotas');
+  const snap = await res.json();
+  state.snap = snap;
+  if (snap.metric_mode) state.metricMode = snap.metric_mode;
+  if (snap.menubar_mode) state.menubarMode = snap.menubar_mode;
+}
+
+async function loadLedger() {
+  const res = await fetch('/api/ledger?limit=50');
+  state.ledger = await res.json();
+}
+
+async function refreshAll() {
+  await Promise.all([loadQuotas(true), loadLedger()]);
+  postNative({ action: 'reloadBar' });
+  renderAll();
+}
+
+function renderAll() {
+  document.getElementById('tabGauges').textContent = t('tabGauges');
+  document.getElementById('tabLedger').textContent = t('tabLedger');
+  document.getElementById('tabPrefs').textContent = t('tabPrefs');
+  document.getElementById('btnLang').textContent = state.lang === 'zh' ? '中文' : 'EN';
+  document.getElementById('btnMetric').textContent = state.metricMode === 'remaining' ? t('metricLeft') : t('metricUsed');
+  document.getElementById('footerLegend').textContent = t('legend');
+
+  const snap = state.snap;
+  if (snap) {
+    document.getElementById('verTag').textContent = snap.version || 'v0.1.0';
+    const badge = (snap.entitlement && snap.entitlement.badge_text) || 'PRO';
+    document.getElementById('proBadge').textContent = badge;
+    document.getElementById('proCardBadge').textContent = badge;
+    document.getElementById('footerHost').textContent = (snap.host_label || '') + ' · ' + (snap.generated_local || '');
+    renderGauges(snap);
+    renderPrefs(snap);
+  }
+  if (state.ledger) {
+    renderLedger(state.ledger);
+  }
+  requestNativeResize();
+}
+
+function renderGauges(snap) {
+  const pulse = snap.usage_pulse;
+  const pBox = document.getElementById('pulseStrip');
+  if (pulse) {
+    const items = [
+      { lbl: t('today'), d: pulse.today },
+      { lbl: t('week'), d: pulse.this_week },
+      { lbl: t('month'), d: pulse.this_month }
+    ];
+    pBox.innerHTML = items.map(it => {
+      const d = it.d || {};
+      return `<div class="pulse-card">
+        <div class="pulse-lbl">${esc(it.lbl)}</div>
+        <div class="pulse-val">$${fmtNum(d.api_eq_usd, 2)}</div>
+        <div class="pulse-sub">${fmtTokens(d.total)} · ${t('cacheHit')} ${fmtNum(d.cache_hit_pct, 0)}%</div>
+      </div>`;
+    }).join('');
+  } else {
+    pBox.innerHTML = '';
+  }
+
+  const rBox = document.getElementById('recsBox');
+  const recs = snap.recommendations || [];
+  rBox.innerHTML = recs.map(r => `<div class="rec-item">${esc(r)}</div>`).join('');
+
+  const isRem = state.metricMode === 'remaining';
+  const pools = snap.pools || [];
+  const grid = document.getElementById('poolsGrid');
+  grid.innerHTML = pools.map(p => {
+    const hCls = 'h-' + (p.health || 'good');
+    const wins = (p.windows || []).map(w => {
+      const val = isRem ? Number(w.remaining_pct || 0) : Number(w.used_pct || 0);
+      const fillCls = w.health === 'crit' ? 'fill-crit' : (w.health === 'warn' ? 'fill-warn' : 'fill-good');
+      let tickHTML = '';
+      if (w.elapsed_pct != null) {
+        const rawEl = Number(w.elapsed_pct || 0);
+        const tickPos = isRem ? Math.max(0, 100 - rawEl) : rawEl;
+        if (tickPos > 1 && tickPos < 99) {
+          tickHTML = `<div class="pace-tick" style="left:${fmtNum(tickPos, 1)}%" title="Time elapsed: ${fmtNum(rawEl, 1)}%"></div>`;
+        }
+      }
+      const resetTxt = w.reset_in_human ? ` · ⟳ ${esc(w.reset_in_human)}` : '';
+      return `<div class="win-row">
+        <div class="win-meta">
+          <span class="win-lbl">${esc(w.label)}</span>
+          <span class="win-num">${fmtNum(val, 1)}%${resetTxt}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${fillCls}" style="width:${Math.min(100, Math.max(0, val))}%"></div>
+          ${tickHTML}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `<div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">${esc(p.title)}</div>
+          <div class="card-sub">${esc(p.subtitle || '')}</div>
+        </div>
+        <span class="badge-status ${hCls}">${esc(p.status_text || p.short_summary || '')}</span>
+      </div>
+      ${wins}
+    </div>`;
+  }).join('');
+}
+
+function renderLedger(rep) {
+  const winKeys = ['today', 'week', 'month', 'all'];
+  document.getElementById('ledgerWinTabs').innerHTML = winKeys.map(k =>
+    `<button class="seg-btn ${state.ledgerWin === k ? 'active' : ''}" onclick="state.ledgerWin='${k}';renderAll()">${esc(t(k))}</button>`
+  ).join('');
+
+  const win = (rep.windows && rep.windows[state.ledgerWin]) || { totals: {}, sessions: [], low_cache_sessions: [] };
+  const tot = win.totals || {};
+  document.getElementById('ledgerListTitle').textContent = t('topSessions');
+  document.getElementById('ledgerSummarySub').textContent =
+    `${fmtTokens(tot.total)} tok · $${fmtNum(tot.api_eq_usd, 2)} · ${t('cacheHit')} ${fmtNum(tot.cache_hit_pct, 1)}%`;
+
+  const anomalies = win.low_cache_sessions || [];
+  const aBox = document.getElementById('anomalyContainer');
+  if (anomalies.length > 0) {
+    const badge = (rep.entitlement && rep.entitlement.badge_text) || 'PRO';
+    aBox.innerHTML = `<div class="anomaly-box">
+      <div class="anomaly-hdr">
+        <span>${esc(t('anomalyHdr'))}</span>
+        <span class="pro-pill">${esc(badge)}</span>
+      </div>
+      <div class="table-list">
+        ${anomalies.slice(0, 5).map(a => `<div class="sess-row">
+          <div class="sess-main">
+            <div class="sess-title">${esc(a.title)}</div>
+            <div class="sess-sub">${esc(a.tool)} · ${esc(a.model)} · Hit ${fmtNum(a.cache_hit_pct, 1)}%</div>
+          </div>
+          <div class="sess-right" style="color:var(--crit);font-weight:700;">-$${fmtNum(a.wasted_usd, 2)} ${esc(t('wasted'))}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  } else {
+    aBox.innerHTML = '';
+  }
+
+  const sessions = win.sessions || [];
+  const sBox = document.getElementById('sessionsList');
+  if (sessions.length === 0) {
+    sBox.innerHTML = `<div class="card-sub">${esc(t('noSessions'))}</div>`;
+    return;
+  }
+  sBox.innerHTML = sessions.slice(0, 20).map(s => {
+    const st = s.totals || {};
+    const hitColor = st.cache_hit_pct < 55 ? 'var(--crit)' : (st.cache_hit_pct < 78 ? 'var(--warn)' : 'var(--good)');
+    return `<div class="sess-row">
+      <div class="sess-main">
+        <div class="sess-title">${s.low_cache_alert ? '⚠️ ' : ''}${esc(s.title)}</div>
+        <div class="sess-sub">${esc(s.tool)} · ${esc((s.models || []).join(', '))} · ${esc(s.updated_at)}</div>
+      </div>
+      <div class="sess-right">
+        <div style="font-weight:700;">$${fmtNum(st.api_eq_usd, 2)}</div>
+        <div class="sess-sub">${fmtTokens(st.total)} · <span style="color:${hitColor}">${fmtNum(st.cache_hit_pct, 0)}%</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPrefs(snap) {
+  document.getElementById('prefDensityTitle').textContent = t('densityTitle');
+  document.getElementById('prefDensitySub').textContent = t('densitySub');
+  document.getElementById('vaultCardTitle').textContent = t('vaultTitle');
+  document.getElementById('vaultCardSub').textContent = t('vaultSub');
+  document.getElementById('btnSyncVault').textContent = t('vaultBtn');
+  document.getElementById('proCardTitle').textContent = t('proTitle');
+  document.getElementById('proCardSub').textContent = t('proSub');
+  document.getElementById('btnActivate').textContent = t('activate');
+  document.getElementById('btnDeactivate').textContent = t('deactivate');
+  document.getElementById('btnEarlyBird').textContent = t('earlyBird');
+  document.getElementById('btnReqProvider').textContent = t('reqProvider');
+
+  const arch = snap.archive;
+  const vLine = document.getElementById('vaultStatsLine');
+  if (vLine) {
+    if (arch && arch.total_files > 0) {
+      const mb = (Number(arch.total_bytes || 0) / (1024 * 1024)).toFixed(2);
+      vLine.textContent = state.lang === 'zh'
+        ? `已永久归集 ${arch.total_files} 个会话文件 (${mb} MB · ${arch.total_hosts} 台设备) → ${arch.vault_dir}`
+        : `Archived ${arch.total_files} session file(s) (${mb} MB across ${arch.total_hosts} host(s)) → ${arch.vault_dir}`;
+    } else {
+      vLine.textContent = t('vaultEmpty');
+    }
+  }
+
+  const ent = snap.entitlement || {};
+  const devEl = document.getElementById('deviceIdLine');
+  if (devEl) {
+    const licTxt = ent.license_masked ? ` · Key: ${ent.license_masked}` : '';
+    devEl.textContent = (ent.device_id ? `Device ID: ${ent.device_id}` : '') + licTxt;
+  }
+  const deactBtn = document.getElementById('btnDeactivate');
+  if (deactBtn) {
+    deactBtn.classList.toggle('hidden', !ent.license_masked);
+  }
+
+  const modes = [
+    { id: 'mini', label: 'Mini' },
+    { id: 'compact', label: 'Compact' },
+    { id: 'bars', label: 'Fuel Bars' },
+    { id: 'full', label: 'Dual Track' }
+  ];
+  document.getElementById('densityBtns').innerHTML = modes.map(m =>
+    `<button class="seg-btn ${state.menubarMode === m.id ? 'active' : ''}" onclick="setMenuDensity('${m.id}')">${esc(m.label)}</button>`
+  ).join('');
+
+  const feats = (snap.entitlement && snap.entitlement.features) || [];
+  document.getElementById('proFeatureList').innerHTML = feats.map(f =>
+    `<div class="sess-row">
+      <div class="sess-title">${f.allowed ? '✅' : '🔒'} ${esc(f.title)}</div>
+      <span class="pro-pill">${f.beta_preview ? 'BETA FREE' : 'PRO'}</span>
+    </div>`
+  ).join('');
+}
+
+window.__vfOnOpen = () => { loadQuotas(false).then(renderAll); };
+window.__qhubOnOpen = window.__vfOnOpen;
+
+Promise.all([loadQuotas(false), loadLedger()]).then(renderAll);
+setInterval(() => { loadQuotas(false).then(renderAll); }, 30000);
+</script>
+</body>
+</html>

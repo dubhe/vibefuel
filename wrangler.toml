@@ -1,0 +1,13 @@
+# Cloudflare Pages configuration (0$/month free tier: 100,000 function invocations/day)
+# Connect dubhe/vibefuel in Cloudflare Dashboard -> Workers & Pages -> Create Pages -> Connect to Git
+# Set Build output directory = "site" (functions/ at repo root are mounted automatically).
+#
+# Required encrypted Environment Variables in Cloudflare Pages Settings:
+#   CREEM_API_KEY               = your Creem server API key (creem_live_... or creem_test_...)
+#   ED25519_PRIVATE_KEY_HEX     = 64-char hex Ed25519 private seed matching internal/entitlement/entitlement.go
+#   CREEM_MULTIHOST_PRODUCT_IDS = comma-separated Creem product_id(s) for the $39 Multi-Host tier (optional if activation_limit=6)
+#   WAITLIST_WEBHOOK_URL        = optional Formspree / Slack / Discord / Telegram webhook for Early-Bird leads
+
+name = "vibefuel"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"

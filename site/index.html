@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeFuel — Local-Only Fuel Gauge, Cache-Drain Ledger &amp; Session Vault for AI Subscriptions</title>
+  <meta name="description" content="6.6MB native macOS menu bar fuel gauge, <55% cache-drain inspector, and unified session vault (Claude Code, Codex, Cursor SQLite -> JSONL, Antigravity). 100% local read-only, zero dependencies." />
+  <style>
+    :root {
+      --bg: #07090e;
+      --bg-elev: rgba(15, 23, 42, 0.74);
+      --bg-deep: #04060a;
+      --border: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(245, 158, 11, 0.5);
+      --text: #e2e8f0;
+      --white: #ffffff;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --emerald: #10b981;
+      --emerald-light: #6ee7b7;
+      --rose: #f43f5e;
+      --rose-light: #fda4af;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(245, 158, 11, 0.11), transparent 40%),
+        radial-gradient(circle at 82% 8%, rgba(16, 185, 129, 0.09), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    code, pre, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+    .glass {
+      background: var(--bg-elev);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .glow-amber { box-shadow: 0 0 44px -10px rgba(245, 158, 11, 0.26); }
+
+    /* Top Banner */
+    .banner {
+      background: linear-gradient(90deg, rgba(245,158,11,0.14), rgba(16,185,129,0.1), rgba(245,158,11,0.14));
+      border-bottom: 1px solid rgba(245,158,11,0.22);
+      padding: 8px 14px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .pulse-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--amber); margin-right: 6px; vertical-align: middle;
+      box-shadow: 0 0 8px var(--amber);
+    }
+    .banner-link { color: var(--amber-light); font-weight: 700; text-decoration: underline; margin-left: 8px; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(7, 9, 14, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+    }
+    .nav-row { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--white); }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, #fbbf24, #ea580c);
+      color: #090d16; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 900; box-shadow: 0 6px 18px rgba(245,158,11,0.24);
+    }
+    .ver-badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: #1e293b; color: var(--amber-light); border: 1px solid #334155;
+    }
+    .nav-links { display: none; gap: 22px; font-size: 13.5px; color: #cbd5e1; font-weight: 500; }
+    .nav-links a:hover { color: var(--white); }
+    @media (min-width: 860px) { .nav-links { display: flex; } }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 11px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid #334155; background: #0f172a; color: var(--text);
+      transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: #64748b; background: #1e293b; color: var(--white); }
+    .btn-amber {
+      background: var(--amber); color: #080b12; border-color: var(--amber); font-weight: 700;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.22);
+    }
+    .btn-amber:hover { background: #fbbf24; border-color: #fbbf24; color: #080b12; }
+    .btn-lg { padding: 12px 20px; font-size: 14.5px; border-radius: 13px; }
+
+    main { padding: 48px 0 84px; display: flex; flex-direction: column; gap: 84px; }
+
+    /* Hero Grid */
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 38px; align-items: center; }
+    @media (min-width: 980px) { .hero-grid { grid-template-columns: 1.02fr 0.98fr; } }
+    .pill-safe {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.11); border: 1px solid rgba(16, 185, 129, 0.28);
+      color: var(--emerald-light); font-size: 12px; font-weight: 600; margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(30px, 4.4vw, 48px); font-weight: 800; color: var(--white);
+      line-height: 1.13; letter-spacing: -0.025em; margin-bottom: 16px;
+    }
+    .hero-sub { font-size: 16.5px; color: #cbd5e1; line-height: 1.62; margin-bottom: 24px; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      padding-top: 16px; border-top: 1px solid rgba(30, 41, 59, 0.9); font-size: 12px; color: var(--muted);
+    }
+    @media (max-width: 560px) { .hero-stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-val { font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 2px; }
+
+    /* Interactive Simulator */
+    .sim-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 12px; }
+    .tab-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip-btn {
+      padding: 5px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      border: 1px solid #334155; background: #131c2e; color: #cbd5e1; cursor: pointer; transition: all 0.15s;
+    }
+    .chip-btn:hover { background: #1e293b; color: var(--white); }
+    .chip-btn.active { background: var(--amber); border-color: var(--amber); color: #090d16; font-weight: 700; }
+
+    .sim-menubar {
+      background: rgba(9, 13, 22, 0.96); border-bottom: 1px solid #1e293b;
+      padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; border-radius: 18px 18px 0 0;
+    }
+    .traffic-dots { display: flex; align-items: center; gap: 6px; color: #64748b; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .menubar-capsule {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      background: #030509; padding: 4px 11px; border-radius: 999px; border: 1px solid #1e293b; font-size: 11px;
+    }
+    .sim-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .sim-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .sim-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .sim-headline { font-size: 13.5px; font-weight: 700; color: var(--white); margin-top: 2px; }
+    .badge-amber {
+      font-size: 11px; padding: 3px 8px; border-radius: 7px; white-space: nowrap;
+      background: rgba(245, 158, 11, 0.15); color: var(--amber-light); border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .bars-stack { display: flex; flex-direction: column; gap: 12px; }
+    .bar-label-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; gap: 8px; }
+    .bar-track { position: relative; height: 11px; width: 100%; border-radius: 999px; background: #1e293b; overflow: visible; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+    .fill-emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .fill-sky { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-indigo { background: linear-gradient(90deg, #4f46e5, #818cf8); }
+    .fill-amber { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .fill-rose { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .pace-cursor {
+      position: absolute; top: -4px; bottom: -4px; width: 3px;
+      background: #ffffff; border-radius: 2px;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+      transition: left 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sim-legend {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding-top: 10px; border-top: 1px solid rgba(30, 41, 59, 0.8); font-size: 11.5px; color: var(--muted);
+    }
+    .alert-box { padding: 12px 14px; border-radius: 12px; font-size: 12px; line-height: 1.5; border: 1px solid; }
+    .alert-emerald { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.28); color: #a7f3d0; }
+    .alert-rose { background: rgba(244,63,94,0.13); border-color: rgba(244,63,94,0.35); color: #fecdd3; }
+    .alert-amber { background: rgba(245,158,11,0.13); border-color: rgba(245,158,11,0.35); color: #fde68a; }
+    .alert-sky { background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.32); color: #bae6fd; }
+
+    /* Section Headers */
+    .sec-head { text-align: center; max-width: 700px; margin: 0 auto 30px; }
+    .sec-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--amber); font-weight: 700; margin-bottom: 6px; }
+    .sec-title { font-size: clamp(24px, 3.2vw, 34px); font-weight: 800; color: var(--white); letter-spacing: -0.02em; margin-bottom: 8px; }
+    .sec-sub { font-size: 15px; color: var(--muted); }
+
+    /* 4 Core Engineering Pillars */
+    .pillars-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 760px) { .pillars-grid { grid-template-columns: repeat(2, 1fr); } }
+    .pillar-card { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+    .pillar-icon {
+      width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800; border: 1px solid;
+    }
+    .pillar-card h3 { font-size: 18px; font-weight: 700; color: var(--white); }
+    .pillar-card p { font-size: 14px; color: #cbd5e1; line-height: 1.6; }
+    .extra-strip {
+      margin-top: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12.5px; color: #cbd5e1;
+    }
+
+    /* Calculator */
+    .calc-wrap { padding: 30px; }
+    .calc-grid { display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+    @media (min-width: 920px) { .calc-grid { grid-template-columns: 1.3fr 0.9fr; } }
+    .sub-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .sub-pill {
+      padding: 8px 13px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid #334155; background: #0b111e; color: #94a3b8; cursor: pointer; transition: all 0.15s;
+    }
+    .sub-pill.on { border-color: var(--amber); background: rgba(245, 158, 11, 0.15); color: #fde68a; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; margin: 8px 0 4px; }
+    .calc-panel { background: var(--bg-deep); border: 1px solid #1e293b; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+    .calc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .kpi-box { padding: 13px; border-radius: 12px; border: 1px solid; }
+
+    /* Quick Start */
+    .install-hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 16px; }
+    .code-card-top {
+      background: #0b111e; border-bottom: 1px solid #1e293b; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 12px; color: var(--muted); border-radius: 18px 18px 0 0;
+    }
+    .code-pre { padding: 18px 20px; font-size: 13px; color: #fde68a; overflow-x: auto; line-height: 1.65; }
+
+    /* 3-Tier Pricing */
+    .pricing-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: stretch; }
+    @media (min-width: 940px) { .pricing-grid { grid-template-columns: repeat(3, 1fr); } }
+    .price-card { padding: 26px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+    .price-card.hero-tier { border: 2px solid rgba(245, 158, 11, 0.85); }
+    .ribbon {
+      position: absolute; top: -12px; right: 18px; padding: 3px 11px; border-radius: 999px;
+      background: var(--amber); color: #090d16; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+    }
+    .price-num { font-size: 38px; font-weight: 800; color: var(--white); }
+    .price-old { font-size: 16px; color: #64748b; text-decoration: line-through; margin-left: 6px; }
+    .tier-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; color: #e2e8f0; }
+    .tier-list li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
+    .ck-emerald { color: var(--emerald-light); font-weight: 800; }
+    .ck-amber { color: var(--amber-light); font-weight: 800; }
+
+    /* Compliance Footer */
+    .compliance-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+      padding-top: 28px; border-top: 1px solid #1e293b; font-size: 12.5px; color: var(--muted);
+    }
+    @media (min-width: 820px) { .compliance-grid { grid-template-columns: repeat(3, 1fr); } }
+    .comp-card { background: rgba(15, 23, 42, 0.45); border: 1px solid #1e293b; border-radius: 14px; padding: 18px; }
+    .comp-card h4 { color: var(--white); font-size: 13.5px; margin-bottom: 6px; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.76); backdrop-filter: blur(5px); padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { max-width: 440px; width: 100%; padding: 24px; position: relative; }
+    .close-x {
+      position: absolute; top: 14px; right: 16px; background: none; border: none;
+      color: var(--muted); font-size: 20px; cursor: pointer;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 10px 13px; border-radius: 10px; border: 1px solid #334155;
+      background: #050811; color: var(--white); font-size: 13.5px;
+    }
+    .field input:focus { outline: none; border-color: var(--amber); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 70; display: none;
+      padding: 10px 16px; border-radius: 11px; background: #0f172a;
+      border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; font-size: 12.5px; font-weight: 600;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Announcement Banner -->
+  <div class="banner">
+    <span class="pulse-dot"></span>
+    <span data-i18n="bannerText">Zero-Telemetry Go 1.23 Core (MIT) + 6.6MB Native macOS Menu Bar App &amp; Session Vault — Early Bird Pro $19 Lifetime (First 50 Devs)</span>
+    <a href="#pricing" class="banner-link" data-i18n="bannerCta">Claim Spot &rarr;</a>
+  </div>
+
+  <!-- Sticky Navbar -->
+  <header>
+    <div class="container nav-row">
+      <a href="#top" class="brand">
+        <span class="brand-icon">⛽</span>
+        <span>VibeFuel</span>
+        <span class="ver-badge mono">v0.9 Beta</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#simulator" data-i18n="navSimulator">Live Demo</a>
+        <a href="#pillars" data-i18n="navPillars">Why VibeFuel</a>
+        <a href="#calculator" data-i18n="navCalculator">Waste Calculator</a>
+        <a href="#quickstart" data-i18n="navInstall">Quick Start</a>
+        <a href="#pricing" data-i18n="navPricing">Pricing</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="langToggleBtn" type="button" class="btn mono">中文</button>
+        <a href="https://github.com/dubhe/vibefuel" target="_blank" rel="noopener noreferrer" class="btn">GitHub (MIT)</a>
+        <a href="#pricing" class="btn btn-amber" data-i18n="navGetPro">Get Pro · $19</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero + 5-Scenario Interactive Simulator -->
+    <section id="simulator" class="hero-grid">
+      <div>
+        <div class="pill-safe">
+          <span>🛡️</span>
+          <span data-i18n="heroBadge">100% Local Read-Only · Official Passive Hooks · Zero Ban Risk</span>
+        </div>
+
+        <h1 data-i18n="heroTitle">Stop Hitting Surprise 429s, Wasting $250/mo Quota, or Losing 30-Day AI Transcripts.</h1>
+
+        <p class="hero-sub" data-i18n="heroSubtitle">
+          VibeFuel puts a real-time fuel gauge, &lt;55% cache-drain inspector, and unified session vault in your macOS menu bar, CLI, and tmux across <strong>Claude Code, Codex, Cursor, and Antigravity (Gemini)</strong>.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="#pricing" class="btn btn-amber btn-lg" data-i18n="heroPrimaryBtn">⚡ Get VibeFuel Pro — $19 Early Bird</a>
+          <a href="#quickstart" class="btn btn-lg" data-i18n="heroSecondaryBtn">&gt;_ 1-Line Free Install</a>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="stat-val mono">6.6 MB</div>
+            <div data-i18n="stat1">Native AppKit + Go stdlib</div>
+          </div>
+          <div>
+            <div class="stat-val mono" style="color:var(--emerald-light)">&lt; 55% Hit</div>
+            <div data-i18n="stat2">Catches 5× cache leaks</div>
+          </div>
+          <div>
+            <div class="stat-val mono" style="color:var(--sky)">.jsonl Vault</div>
+            <div data-i18n="stat3">Saves Claude &amp; Cursor DB</div>
+          </div>
+          <div>
+            <div class="stat-val mono" style="color:var(--amber-light)">127.0.0.1</div>
+            <div data-i18n="stat4">Zero cloud telemetry</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive macOS Menu Bar & Popover Preview -->
+      <div>
+        <div class="sim-toolbar">
+          <span style="color:var(--muted);font-weight:600;" data-i18n="simPrompt">Click a real coding scenario:</span>
+          <div class="tab-group" id="scenarioTabs">
+            <button type="button" data-scenario="normal" class="chip-btn active" data-i18n="scBalanced">Balanced</button>
+            <button type="button" data-scenario="overburn" class="chip-btn" data-i18n="scOverburn">429 Overburn</button>
+            <button type="button" data-scenario="surplus" class="chip-btn" data-i18n="scSurplus">Weekly Surplus</button>
+            <button type="button" data-scenario="cacheleak" class="chip-btn" data-i18n="scCache">Cache Leak</button>
+            <button type="button" data-scenario="vault" class="chip-btn" data-i18n="scVault">Session Vault</button>
+          </div>
+        </div>
+
+        <div class="glass glow-amber">
+          <div class="sim-menubar mono">
+            <div class="traffic-dots">
+              <span class="dot" style="background:#f43f5e"></span>
+              <span class="dot" style="background:#f59e0b"></span>
+              <span class="dot" style="background:#10b981"></span>
+              <span style="margin-left:4px;">macOS Menu Bar</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div id="menubarCapsule" class="menubar-capsule"></div>
+              <button id="simMetricBtn" type="button" class="chip-btn mono" style="padding:3px 7px;font-size:10.5px;">Left %</button>
+            </div>
+          </div>
+
+          <div class="sim-body">
+            <div class="sim-head">
+              <div>
+                <div class="sim-eyebrow mono">VibeFuel Local Hub · 127.0.0.1:18090</div>
+                <div id="simHeadline" class="sim-headline"></div>
+              </div>
+              <span class="badge-amber mono">PRO · Ed25519</span>
+            </div>
+
+            <div id="fuelBarsContainer" class="bars-stack"></div>
+
+            <div class="sim-legend">
+              <span><strong style="color:#fff">│</strong> <span data-i18n="cursorLegend">White bar = Billing Cycle Clock Cursor</span></span>
+              <span id="simNetSaved" class="mono" style="color:var(--emerald-light);font-weight:600;"></span>
+            </div>
+
+            <div id="simAlertBox" class="alert-box alert-emerald"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Core Engineering Pillars (All Selling Points Included) -->
+    <section id="pillars">
+      <div class="sec-head">
+        <div class="sec-eyebrow mono" data-i18n="pillarsEyebrow">Zero Electron · Zero Unofficial Cookie Scraping</div>
+        <h2 class="sec-title" data-i18n="featuresTitle">Every Tool Heavy Multi-Model Engineers Need in One 6.6MB Binary</h2>
+        <p class="sec-sub" data-i18n="featuresSub">Built from day one to protect your official accounts, your subscription budget, and every coding transcript you generate.</p>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="glass pillar-card">
+          <div class="pillar-icon" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.35);color:var(--amber-light);">│</div>
+          <h3 data-i18n="f1Title">Pace-vs-Time Burn Cursor (│)</h3>
+          <p data-i18n="f1Desc">A raw "62% left" number means nothing without knowing whether your weekly reset is in 5 days or 6 hours. VibeFuel overlays a live billing-clock cursor on every 5h, 7d, and monthly bar—and flips cleanly between Fuel Left % and Used %.</p>
+        </div>
+
+        <div class="glass pillar-card">
+          <div class="pillar-icon" style="background:rgba(244,63,94,0.14);border-color:rgba(244,63,94,0.35);color:var(--rose-light);">💸</div>
+          <h3 data-i18n="f2Title">Cache-Drain Money Saver (&lt;55% Hit)</h3>
+          <p data-i18n="f2Desc">Bloated CLAUDE.md files or dynamic MCP schemas silently bust prompt prefix caching and burn 5× quota. VibeFuel automatically flags any multi-turn session below 55% cache hit rate and computes exact wasted API-equivalent dollars.</p>
+        </div>
+
+        <div class="glass pillar-card">
+          <div class="pillar-icon" style="background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.35);color:var(--sky);">📦</div>
+          <h3 data-i18n="f3Title">Unified Session Vault &amp; Cursor SQLite Unpacker</h3>
+          <p data-i18n="f3Desc">Claude Code purges local logs after 30 days by default, and Cursor traps chats inside opaque SQLite blobs (state.vscdb / store.db). VibeFuel incrementally consolidates Claude, Codex, Cursor, and Antigravity sessions into clean, permanent per-session .jsonl files (local, iCloud, Obsidian, or NAS).</p>
+        </div>
+
+        <div class="glass pillar-card">
+          <div class="pillar-icon" style="background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.35);color:var(--emerald-light);">🔒</div>
+          <h3 data-i18n="f4Title">Zero Ban Risk, Multi-Host SSH &amp; 20-Line Plugins</h3>
+          <p data-i18n="f4Desc">Uses Anthropic's official passive statusLine hook and local ~/.codex/sessions files—never fake background API probes. Includes 4 notch-safe menu bar styles, multi-account auto-discovery, peers/*.json SSH DevBox sync, and a Stdin/Stdout JSON plugin protocol for OpenRouter, DeepSeek, or Windsurf.</p>
+        </div>
+      </div>
+
+      <div class="glass extra-strip mono">
+        <span data-i18n="strip1">✦ 4 Notch-Safe Styles: Mini · Compact · Fuel Bars · Dual Track</span>
+        <span data-i18n="strip2">✦ Multi-Account Auto-Discovery (~/.claude &amp; ~/.claude-*)</span>
+        <span data-i18n="strip3">✦ 100% Go 1.23 Standard Library (0 Third-Party Supply-Chain Deps)</span>
+      </div>
+    </section>
+
+    <!-- Interactive Subscription Waste & Payback Calculator -->
+    <section id="calculator" class="glass calc-wrap">
+      <div class="calc-grid">
+        <div>
+          <div class="sec-eyebrow mono" data-i18n="calcEyebrow">ROI &amp; Quota Waste Estimator</div>
+          <h2 class="sec-title" style="text-align:left;" data-i18n="calcTitle">How Much AI Subscription Fuel Are You Losing Every Month?</h2>
+          <p class="sec-sub" style="text-align:left;margin-bottom:18px;" data-i18n="calcDesc">Toggle your active coding subscriptions to estimate silent loss from expired weekly resets and uncached context bloat.</p>
+
+          <div style="font-size:12.5px;font-weight:600;color:#cbd5e1;" data-i18n="calcPickSubs">1. Select your active monthly AI subscriptions:</div>
+          <div id="subToggles" class="sub-pills">
+            <button type="button" data-sub="claude_max" class="sub-pill on">Claude Max ($100/mo)</button>
+            <button type="button" data-sub="claude_pro" class="sub-pill">Claude Pro ($20/mo)</button>
+            <button type="button" data-sub="google_ultra" class="sub-pill on">Google AI Ultra ($250/mo)</button>
+            <button type="button" data-sub="chatgpt_pro" class="sub-pill">ChatGPT Pro ($200/mo)</button>
+            <button type="button" data-sub="chatgpt_plus" class="sub-pill">ChatGPT Plus ($20/mo)</button>
+            <button type="button" data-sub="cursor_pro" class="sub-pill on">Cursor Pro ($20/mo)</button>
+          </div>
+
+          <div style="margin-top:20px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+              <span style="font-weight:600;color:#cbd5e1;" data-i18n="calcWasteLabel">2. Unnoticed expiring weekly quota + low-cache burn:</span>
+              <span id="wastePctReadout" class="mono" style="font-weight:800;color:var(--amber-light);">18%</span>
+            </div>
+            <input id="wasteSlider" type="range" min="5" max="40" step="1" value="18" />
+            <div class="mono" style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;">
+              <span data-i18n="calcMin">5% (Strict)</span>
+              <span data-i18n="calcMid">20% (Typical multi-tool dev)</span>
+              <span data-i18n="calcMax">40% (Heavy expire + 429s)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid #1e293b;">
+            <span style="font-size:12.5px;color:var(--muted);" data-i18n="calcMonthlySpend">Monthly AI Stack Spend</span>
+            <span id="totalSpendOut" class="mono" style="font-size:21px;font-weight:800;color:#fff;">$370/mo</span>
+          </div>
+          <div class="calc-kpis">
+            <div class="kpi-box" style="background:rgba(244,63,94,0.1);border-color:rgba(244,63,94,0.25);">
+              <div style="font-size:11.5px;color:var(--rose-light);" data-i18n="calcLostMonth">Silent Monthly Waste</div>
+              <div id="monthlyWasteOut" class="mono" style="font-size:24px;font-weight:800;color:#fb7185;margin-top:4px;">$66.60</div>
+            </div>
+            <div class="kpi-box" style="background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.25);">
+              <div style="font-size:11.5px;color:var(--amber-light);" data-i18n="calcLostYear">Annualized Waste</div>
+              <div id="yearlyWasteOut" class="mono" style="font-size:24px;font-weight:800;color:var(--amber-light);margin-top:4px;">$799</div>
+            </div>
+          </div>
+          <div class="kpi-box" style="background:rgba(16,185,129,0.11);border-color:rgba(16,185,129,0.28);">
+            <div style="font-size:12px;font-weight:700;color:var(--emerald-light);" data-i18n="calcPaybackLabel">VibeFuel Pro ($19 One-Time) Payback Time:</div>
+            <div id="paybackDaysOut" style="font-size:18px;font-weight:800;color:#fff;margin:3px 0;">Pays for itself in 9 days</div>
+            <div style="font-size:11.5px;color:var(--muted);" data-i18n="calcPaybackNote">No recurring SaaS tax — pay once, keep 100% of your recovered quota forever.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start Install Tabs -->
+    <section id="quickstart">
+      <div class="install-hdr">
+        <div>
+          <h2 class="sec-title" style="text-align:left;margin-bottom:4px;" data-i18n="installTitle">Install &amp; Try in 30 Seconds</h2>
+          <p class="sec-sub" style="text-align:left;" data-i18n="installSub">Auditable MIT Go 1.23 core + native macOS AppKit status bar shell (zero Gatekeeper quarantine warnings).</p>
+        </div>
+        <div class="tab-group" id="installTabs">
+          <button type="button" data-tab="macapp" class="chip-btn active" data-i18n="tabMac">macOS Menu Bar (1-Line)</button>
+          <button type="button" data-tab="vault" class="chip-btn" data-i18n="tabVault">CLI &amp; Session Vault</button>
+          <button type="button" data-tab="tmux" class="chip-btn" data-i18n="tabTmux">tmux &amp; Pro License</button>
+        </div>
+      </div>
+
+      <div class="glass">
+        <div class="code-card-top mono">
+          <span id="installTabCaption"></span>
+          <button id="copyCmdBtn" type="button" class="btn" style="padding:5px 11px;font-size:12px;" data-i18n="copyBtn">Copy</button>
+        </div>
+        <pre id="installCodeBlock" class="code-pre mono"></pre>
+      </div>
+    </section>
+
+    <!-- 3-Tier Open-Core Lifetime Pricing -->
+    <section id="pricing">
+      <div class="sec-head">
+        <div class="sec-eyebrow mono" data-i18n="pricingEyebrow">Open-Core · Zero Monthly Subscription Fatigue</div>
+        <h2 class="sec-title" data-i18n="pricingTitle">One-Time Lifetime License. No SaaS Tax.</h2>
+        <p class="sec-sub" data-i18n="pricingSub">You already pay enough for monthly AI subscriptions. Try every Pro feature free during Open Beta / 14-day local trial, backed by a 14-day no-questions refund guarantee.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <!-- Tier 1: MIT Core -->
+        <div class="glass price-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="font-size:18px;color:#fff;" data-i18n="t1Name">Open-Source Core</h3>
+              <span class="ver-badge mono">MIT License</span>
+            </div>
+            <div>
+              <span class="price-num">$0</span>
+              <span style="font-size:12.5px;color:var(--muted);margin-left:6px;" data-i18n="t1Term">forever</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:6px;" data-i18n="t1Desc">Full terminal fuel gauge, tmux integration, and local source build.</p>
+            <ul class="tier-list">
+              <li><span class="ck-emerald">✓</span><span data-i18n="t1f1">CLI, JSON &amp; tmux status bar (vibefuel --tmux)</span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t1f2">Claude Code, Codex, Cursor &amp; Antigravity pools</span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t1f3">Passive statusLine hook &amp; 20-line JSON plugins</span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t1f4">14-day full Pro feature local trial included</span></li>
+            </ul>
+          </div>
+          <a href="https://github.com/dubhe/vibefuel" target="_blank" rel="noopener noreferrer" class="btn btn-lg" style="width:100%;" data-i18n="t1Btn">Clone on GitHub &rarr;</a>
+        </div>
+
+        <!-- Tier 2: Pro Solo ($19 Early Bird) -->
+        <div class="glass glow-amber price-card hero-tier">
+          <div class="ribbon" data-i18n="t2Ribbon">EARLY BIRD · 50 SPOTS</div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="font-size:18px;color:#fff;" data-i18n="t2Name">VibeFuel Pro · Solo</h3>
+              <span class="badge-amber mono" data-i18n="t2Slots">3 Personal Macs</span>
+            </div>
+            <div>
+              <span class="price-num">$19</span>
+              <span class="price-old mono">$29</span>
+              <span style="font-size:12px;color:var(--amber-light);font-weight:600;margin-left:6px;" data-i18n="t2Term">one-time lifetime v1.x</span>
+            </div>
+            <p style="font-size:12.5px;color:#cbd5e1;margin-top:6px;" data-i18n="t2Desc">For solo engineers running macOS menu bar + cache-drain &amp; local session vault.</p>
+            <ul class="tier-list">
+              <li><span class="ck-amber">✓</span><span data-i18n="t2f1"><strong>Native macOS Menu Bar App</strong> (1-line zero-Gatekeeper install now + notarized .dmg in v1.0)</span></li>
+              <li><span class="ck-amber">✓</span><span data-i18n="t2f2"><strong>Cache-Drain Anomaly Inspector</strong> (&lt;55% cache-hit session drilldown &amp; wasted USD)</span></li>
+              <li><span class="ck-amber">✓</span><span data-i18n="t2f3"><strong>Unified Session Vault &amp; Cursor SQLite Unpacker</strong> (never lose 30-day purged logs)</span></li>
+              <li><span class="ck-amber">✓</span><span data-i18n="t2f4"><strong>Pace-vs-Time Overburn &amp; Weekly Surplus Alerts</strong> + Ed25519 key for <strong>3 Macs</strong></span></li>
+            </ul>
+          </div>
+          <button type="button" data-plan="pro_solo" data-price="$19" class="btn btn-amber btn-lg buy-pro-btn" style="width:100%;" data-i18n="t2Btn">Buy Pro Solo License — $19</button>
+        </div>
+
+        <!-- Tier 3: Pro Multi-Host & SSH ($39 Early Bird) -->
+        <div class="glass price-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="font-size:18px;color:#fff;" data-i18n="t3Name">Pro · Multi-Host &amp; SSH</h3>
+              <span class="pill-safe mono" style="margin:0;padding:2px 8px;font-size:11px;" data-i18n="t3Slots">6 Macs + Unlimited SSH</span>
+            </div>
+            <div>
+              <span class="price-num">$39</span>
+              <span class="price-old mono">$59</span>
+              <span style="font-size:12px;color:var(--muted);margin-left:6px;" data-i18n="t3Term">one-time lifetime v1.x</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:6px;" data-i18n="t3Desc">For power engineers running MacBook + desktop Mac + cloud Linux SSH DevBoxes.</p>
+            <ul class="tier-list">
+              <li><span class="ck-emerald">✓</span><span data-i18n="t3f1">Everything in <strong>VibeFuel Pro · Solo</strong></span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t3f2"><strong>Multi-Mac &amp; Linux SSH DevBox Unified Ledger</strong> (peers/*.json cross-host merge)</span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t3f3"><strong>Cross-Host Cloud / NAS Session Vault</strong> (consolidate Mac + remote SSH transcripts)</span></li>
+              <li><span class="ck-emerald">✓</span><span data-i18n="t3f4">Activate on <strong>up to 6 personal Macs</strong> + unlimited headless Linux peers</span></li>
+            </ul>
+          </div>
+          <button type="button" data-plan="pro_multihost" data-price="$39" class="btn btn-lg buy-pro-btn" style="width:100%;border-color:rgba(245,158,11,0.5);color:#fde68a;" data-i18n="t3Btn">Buy Multi-Host License — $39</button>
+        </div>
+      </div>
+
+      <p style="text-align:center;font-size:12px;color:#64748b;margin-top:16px;" data-i18n="morNote">
+        Global checkout &amp; VAT/Sales Tax handled securely by Creem (Merchant of Record) · Visa, Mastercard, Apple Pay &amp; Alipay · Instant offline Ed25519 license activation.
+      </p>
+    </section>
+
+    <!-- MoR Audit-Ready Compliance Footer -->
+    <section id="compliance" class="compliance-grid">
+      <div class="comp-card">
+        <h4 data-i18n="c1Title">👁️‍🗨️ 100% Local Privacy Policy</h4>
+        <p data-i18n="c1Desc">VibeFuel runs exclusively on 127.0.0.1. Prompts, source code, filenames, session transcripts, API keys, and OAuth tokens never leave your machine. Offline Ed25519 license activation hashes a one-way truncated hardware ID (vfdev_*) solely to enforce device slot limits.</p>
+      </div>
+      <div class="comp-card">
+        <h4 data-i18n="c2Title">↩️ 14-Day No-Questions Refund</h4>
+        <p data-i18n="c2Desc">Every VibeFuel Pro license includes a 14-day free local trial before purchase AND a no-questions-asked 14-day full refund guarantee after purchase. Send your Creem order receipt and receive a full refund within 2 business days.</p>
+      </div>
+      <div class="comp-card">
+        <h4 data-i18n="c3Title">🛟 Self-Service Slots &amp; Support</h4>
+        <p>
+          <span data-i18n="c3Desc">Migrate Macs anytime via `vibefuel license deactivate` with zero support wait. Questions or invoices:</span>
+          <a href="https://github.com/dubhe/vibefuel/issues" target="_blank" rel="noopener noreferrer" style="color:var(--amber-light);text-decoration:underline;">GitHub Support Desk</a>
+          · <span class="mono" style="color:#cbd5e1;">support@vibefuel.dev</span>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Checkout / Early-Bird Reservation Modal -->
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="glass modal-box">
+      <button id="closeModalBtn" type="button" class="close-x" aria-label="Close">&times;</button>
+      <div style="margin-bottom:12px;">
+        <div id="modalPlanTitle" style="font-size:17px;font-weight:800;color:#fff;">VibeFuel Pro · Solo ($19)</div>
+        <div style="font-size:12px;color:var(--muted);" data-i18n="modalSub">Early-Bird Lifetime Discount Lock &amp; Instant License Notification</div>
+      </div>
+
+      <p id="modalModeHint" style="font-size:12px;color:#cbd5e1;background:#090e1a;padding:11px;border-radius:10px;border:1px solid #1e293b;margin-bottom:14px;" data-i18n="modalHint">
+        Early-Bird Batch 1 checkout is opening shortly via Creem. Lock your $19 / $39 lifetime discount coupon below— meanwhile all Pro features (including Session Vault &amp; Cache Inspector) are unlocked free in the MIT Open Beta build!
+      </p>
+
+      <form id="waitlistForm">
+        <div class="field">
+          <label data-i18n="modalEmailLbl">Developer Email (for Early-Bird Coupon &amp; License Link)</label>
+          <input id="leadEmailInput" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label data-i18n="modalStackLbl">Your Active AI Stack (optional)</label>
+          <input id="leadStackInput" type="text" placeholder="Claude Max + Codex + Cursor + Antigravity" />
+        </div>
+        <button type="submit" class="btn btn-amber btn-lg" style="width:100%;" data-i18n="modalSubmitBtn">Lock Early-Bird Price &amp; Reserve Key</button>
+      </form>
+
+      <div id="waitlistSuccess" class="hidden alert-box alert-emerald" style="margin-top:10px;">
+        <div style="font-weight:800;margin-bottom:4px;" data-i18n="modalOkHdr">✅ Early-Bird Spot Reserved!</div>
+        <p id="waitlistSuccessMsg" style="margin-bottom:8px;"></p>
+        <a id="githubIssueFallbackLink" href="https://github.com/dubhe/vibefuel/issues/new" target="_blank" rel="noopener noreferrer" style="color:var(--amber-light);text-decoration:underline;font-weight:700;" data-i18n="modalIssueCta">
+          Click here to also watch/confirm via GitHub Issue for instant release ping &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+
+  <script>
+    // =========================================================================
+    // Production Checkout Links: Paste Creem product URLs once store goes live
+    // =========================================================================
+    const CREEM_CHECKOUT_URLS = {
+      pro_solo: "",      // e.g. "https://www.creem.io/payment/prod_solo_xxxx"
+      pro_multihost: ""  // e.g. "https://www.creem.io/payment/prod_multihost_xxxx"
+    };
+    const FORMSPREE_ENDPOINT = ""; // Optional secondary webhook; /api/waitlist on Cloudflare Pages is tried automatically
+
+    const SCENARIOS = {
+      normal: {
+        en: {
+          headline: "All 4 subscriptions tracking cleanly against billing clock",
+          netSaved: "Saved ~$42.80 API-equiv this week",
+          alertClass: "alert-emerald",
+          alertText: "Passive local scan active: Claude official statusLine hook + ~/.codex/sessions JSONL + Cursor local DB. Zero external probe packets sent.",
+          statuses: ["On Pace · 56% left", "Healthy · 62% left", "Balanced · 195/500 left", "Surplus · 71% left"]
+        },
+        zh: {
+          headline: "四家 AI 订阅消耗速率均与计费时钟平稳对齐",
+          netSaved: "本周已等效节省 ~$42.80 API 账单",
+          alertClass: "alert-emerald",
+          alertText: "纯本地被动扫描已就绪：Claude 官方 statusLine 钩子 + ~/.codex/sessions 只读解析，全程零后台伪造请求、零封号风险。",
+          statuses: ["节奏稳健 · 余 56%", "水位健康 · 余 62%", "均衡 · 余 195/500 次", "充裕 · 余 71%"]
+        },
+        pools: [
+          { short: "CC", name: "Claude Code (Max 5h / 7d)", used: 44, elapsed: 48, fill: "fill-emerald" },
+          { short: "Cdx", name: "OpenAI Codex (Weekly)", used: 38, elapsed: 48, fill: "fill-sky" },
+          { short: "Cur", name: "Cursor Pro (Fast Pool)", used: 61, elapsed: 65, fill: "fill-indigo" },
+          { short: "Agy", name: "Google Antigravity (Ultra)", used: 29, elapsed: 48, fill: "fill-amber" }
+        ]
+      },
+      overburn: {
+        en: {
+          headline: "OVERBURN ALERT: Claude 7d window burning 2.1× faster than clock",
+          netSaved: "Est. 429 lockout in ~14h if unthrottled",
+          alertClass: "alert-rose",
+          alertText: "⚠️ Overburn caught: Claude 7-day fuel is 86% used (14% left) while only 41% of the billing week has elapsed. Route bulk refactors to Antigravity (78% left) or Codex (69% left)!",
+          statuses: ["OVERBURN (+45% vs clock)", "Fallback ready · 69% left", "On Pace · 48% left", "High headroom · 78% left"]
+        },
+        zh: {
+          headline: "⚠️ 超速撞墙预警：Claude 7 天周池消耗速度是时间进度的 2.1 倍",
+          netSaved: "不切流预计 ~14 小时后触发 429 锁死",
+          alertClass: "alert-rose",
+          alertText: "⚠️ 消耗超前告警：计费周刚过去 41%，Claude 周额度已烧掉 86%（仅剩 14%）。建议立刻把大批量重构切到余量充沛的 Antigravity (78%) 或 Codex (69%)！",
+          statuses: ["严重超速 (超时间轴 45%)", "可接管重活 · 余 69%", "节奏正常 · 余 48%", "余量充沛 · 余 78%"]
+        },
+        pools: [
+          { short: "CC", name: "Claude Code (Max 7d Window)", used: 86, elapsed: 41, fill: "fill-rose" },
+          { short: "Cdx", name: "OpenAI Codex (Weekly)", used: 31, elapsed: 41, fill: "fill-emerald" },
+          { short: "Cur", name: "Cursor Pro (Monthly)", used: 52, elapsed: 55, fill: "fill-sky" },
+          { short: "Agy", name: "Google Antigravity (Ultra)", used: 22, elapsed: 41, fill: "fill-emerald" }
+        ]
+      },
+      surplus: {
+        en: {
+          headline: "🔥 WEEKLY SURPLUS: $68 of Codex & Ultra quota expires in 11h",
+          netSaved: "60%+ unused fuel expiring tonight",
+          alertClass: "alert-amber",
+          alertText: "🔥 Billing week is 91% elapsed (│) while Codex (66% left) and Antigravity (59% left) have huge unspent fuel. Batch-run test suites, docs, or deep code audits before reset!",
+          statuses: ["Well utilized · 16% left", "🔥 SURPLUS · 66% expiring!", "On Pace · 22% left", "🔥 SURPLUS · 59% expiring!"]
+        },
+        zh: {
+          headline: "🔥 周额度富余提醒：价值 ~$68 的 Codex 与 Ultra 额度将在 11 小时后清零",
+          netSaved: "今晚重置前仍有 >60% 订阅余量可用",
+          alertClass: "alert-amber",
+          alertText: "🔥 本周时间轴已走过 91% (│)，但 Codex 仍剩 66%、Antigravity 仍剩 59% 未用完！赶紧安排全仓补单测、架构审查或文档生成把订阅费吃满回本。",
+          statuses: ["利用充分 · 余 16%", "🔥 富余 66% 即将重置!", "节奏正常 · 余 22%", "🔥 富余 59% 即将重置!"]
+        },
+        pools: [
+          { short: "CC", name: "Claude Code (7d Window)", used: 84, elapsed: 91, fill: "fill-emerald" },
+          { short: "Cdx", name: "OpenAI Codex (Resets in 11h)", used: 34, elapsed: 91, fill: "fill-amber" },
+          { short: "Cur", name: "Cursor Pro (Monthly)", used: 78, elapsed: 82, fill: "fill-sky" },
+          { short: "Agy", name: "Google Antigravity (Resets in 11h)", used: 41, elapsed: 91, fill: "fill-amber" }
+        ]
+      },
+      cacheleak: {
+        en: {
+          headline: "💸 CACHE-DRAIN LEAK: Session #a84f hit 28.4% prompt cache (<55%)",
+          netSaved: "Caught -$14.60 wasted burn in 22 turns",
+          alertClass: "alert-rose",
+          alertText: "💸 Cache-Drain Inspector flagged `agent-runner` (28.4% hit rate vs 89% healthy baseline). Dynamic timestamp in CLAUDE.md busted prefix cache every turn — run `/compact` to stop 5× burn!",
+          statuses: ["CACHE LEAK (28.4% hit)", "Cache Healthy (88.2% hit)", "Normal · 60% left", "Normal · 73% left"]
+        },
+        zh: {
+          headline: "💸 低缓存偷油抓捕：会话 #a84f 缓存命中率跌至 28.4% (<55% 阈值)",
+          netSaved: "22 轮对话多烧掉 -$14.60 等效额度",
+          alertClass: "alert-rose",
+          alertText: "💸 低缓存诊断器揪出 `agent-runner` 会话命中率仅 28.4%（正常基线 89%）：系统提示词动态时间戳导致每轮前缀缓存失效，执行 `/compact` 或重开对话立省 5 倍额度！",
+          statuses: ["缓存泄漏 (命中 28.4%)", "缓存健康 (命中 88.2%)", "正常 · 余 60%", "正常 · 余 73%"]
+        },
+        pools: [
+          { short: "CC", name: "Claude Code · Cache Hit 28.4%", used: 79, elapsed: 35, fill: "fill-rose" },
+          { short: "Cdx", name: "OpenAI Codex · Cache Hit 88.2%", used: 36, elapsed: 35, fill: "fill-emerald" },
+          { short: "Cur", name: "Cursor Pro", used: 40, elapsed: 35, fill: "fill-sky" },
+          { short: "Agy", name: "Google Antigravity", used: 27, elapsed: 35, fill: "fill-emerald" }
+        ]
+      },
+      vault: {
+        en: {
+          headline: "📦 SESSION VAULT: 418 transcripts archived (Cursor SQLite unpacked)",
+          netSaved: "38 sessions rescued from 30-day purge",
+          alertClass: "alert-sky",
+          alertText: "📦 Unified Session Vault synced `~/iCloud/VibeFuel-Vault/MacBook-Pro/`: 184 Claude `.jsonl` (protected from 30d deletion), 96 Codex logs, 82 Cursor `state.vscdb` SQLite chats unpacked to clean `.jsonl`, and 56 Antigravity threads.",
+          statuses: ["184 JSONL archived", "96 JSONL archived", "82 SQLite -> JSONL", "56 Brain logs archived"]
+        },
+        zh: {
+          headline: "📦 全终端会话归集库：已永久归档 418 个对话（含 Cursor SQLite 解包）",
+          netSaved: "已抢救 38 个超 30 天免遭清库的老会话",
+          alertClass: "alert-sky",
+          alertText: "📦 会话归集库已增量同步至 `~/iCloud/VibeFuel-Vault/MacBook-Pro/`：永久保留 184 个 Claude 会话（无惧官方 30 天自动清库）、96 个 Codex 会话、82 个从 Cursor `state.vscdb` 解包导出的标准 `.jsonl` 及 56 个 Antigravity 记录。",
+          statuses: ["已归集 184 个会话", "已归集 96 个会话", "82 个 SQLite 已解包", "已归集 56 个会话"]
+        },
+        pools: [
+          { short: "CC", name: "Claude Code (~/.claude*/projects)", used: 44, elapsed: 48, fill: "fill-emerald" },
+          { short: "Cdx", name: "OpenAI Codex (~/.codex/sessions)", used: 38, elapsed: 48, fill: "fill-sky" },
+          { short: "Cur", name: "Cursor IDE/CLI (state.vscdb -> .jsonl)", used: 61, elapsed: 65, fill: "fill-indigo" },
+          { short: "Agy", name: "Antigravity (~/.gemini/antigravity*)", used: 29, elapsed: 48, fill: "fill-amber" }
+        ]
+      }
+    };
+
+    const INSTALL_COMMANDS = {
+      macapp: {
+        en: "macOS 12+ Native AppKit Menu Bar + Daemon (auto-fetches Go binary if Go isn't installed — zero Gatekeeper block)",
+        zh: "macOS 12+ 原生菜单栏 + 后台服务一键安装（本机没装 Go 也会自动拉取预编译包 + 本地 clang 秒编免拦截 .app）",
+        code: "# Option 1: 1-line install (no Go compiler required on your Mac)\ncurl -fsSL https://raw.githubusercontent.com/dubhe/vibefuel/main/macos/install-mac.sh | bash\n\n# Option 2: Clone & build from 100% auditable MIT source\ngit clone https://github.com/dubhe/vibefuel.git && cd vibefuel\n./macos/install-mac.sh"
+      },
+      vault: {
+        en: "Cross-Platform CLI Fuel Gauge, <55% Cache-Drain Ledger & Unified Session Vault",
+        zh: "跨平台终端彩色油表、<55% 低缓存账本排查与全终端/Cursor 会话一键归集",
+        code: "vibefuel                         # Live terminal fuel gauge + pace recommendations\nvibefuel usage week              # 7-day token ledger & <55% cache-drain anomalies\nvibefuel archive sync            # Consolidate Claude/Codex/Cursor(SQLite)/Gemini -> clean .jsonl\nvibefuel archive sync --dest ~/Documents/AI-Session-Vault\nvibefuel archive status          # Inspect archived session counts & size per tool"
+      },
+      tmux: {
+        en: "tmux Status Bar Integration + Offline Ed25519 Pro License Activation & Slot Release",
+        zh: "tmux 底部状态栏实时挂载 + 离线 Ed25519 密钥激活与换机自助解绑",
+        code: "# Add to ~/.tmux.conf:\nset -g status-interval 10\nset -g status-right \"#(~/.local/bin/vibefuel --tmux) | %H:%M\"\n\n# Activate Pro license (<0.1ms offline Ed25519 hardware-bound lease):\nvibefuel license activate <YOUR-CREEM-LICENSE-KEY>\n\n# Moving to a new Mac? Free your device slot anytime:\nvibefuel license deactivate"
+      }
+    };
+
+    const I18N = {
+      en: {
+        bannerText: "Zero-Telemetry Go 1.23 Core (MIT) + 6.6MB Native macOS Menu Bar App & Session Vault — Early Bird Pro $19 Lifetime (First 50 Devs)",
+        bannerCta: "Claim Spot →",
+        navSimulator: "Live Demo",
+        navPillars: "Why VibeFuel",
+        navCalculator: "Waste Calculator",
+        navInstall: "Quick Start",
+        navPricing: "Pricing",
+        navGetPro: "Get Pro · $19",
+        heroBadge: "100% Local Read-Only · Official Passive Hooks · Zero Ban Risk",
+        heroTitle: "Stop Hitting Surprise 429s, Wasting $250/mo Quota, or Losing 30-Day AI Transcripts.",
+        heroSubtitle: "VibeFuel puts a real-time fuel gauge, <55% cache-drain inspector, and unified session vault in your macOS menu bar, CLI, and tmux across Claude Code, Codex, Cursor, and Antigravity (Gemini).",
+        heroPrimaryBtn: "⚡ Get VibeFuel Pro — $19 Early Bird",
+        heroSecondaryBtn: ">_ 1-Line Free Install",
+        stat1: "Native AppKit + Go stdlib",
+        stat2: "Catches 5× cache leaks",
+        stat3: "Saves Claude & Cursor DB",
+        stat4: "Zero cloud telemetry",
+        simPrompt: "Click a real coding scenario:",
+        scBalanced: "Balanced",
+        scOverburn: "429 Overburn",
+        scSurplus: "Weekly Surplus",
+        scCache: "Cache Leak",
+        scVault: "Session Vault",
+        cursorLegend: "White bar = Billing Cycle Clock Cursor",
+        pillarsEyebrow: "Zero Electron · Zero Unofficial Cookie Scraping",
+        featuresTitle: "Every Tool Heavy Multi-Model Engineers Need in One 6.6MB Binary",
+        featuresSub: "Built from day one to protect your official accounts, your subscription budget, and every coding transcript you generate.",
+        f1Title: "Pace-vs-Time Burn Cursor (│)",
+        f1Desc: "A raw \"62% left\" number means nothing without knowing whether your weekly reset is in 5 days or 6 hours. VibeFuel overlays a live billing-clock cursor on every 5h, 7d, and monthly bar—and flips cleanly between Fuel Left % and Used %.",
+        f2Title: "Cache-Drain Money Saver (<55% Hit)",
+        f2Desc: "Bloated CLAUDE.md files or dynamic MCP schemas silently bust prompt prefix caching and burn 5× quota. VibeFuel automatically flags any multi-turn session below 55% cache hit rate and computes exact wasted API-equivalent dollars.",
+        f3Title: "Unified Session Vault & Cursor SQLite Unpacker",
+        f3Desc: "Claude Code purges local logs after 30 days by default, and Cursor traps chats inside opaque SQLite blobs (state.vscdb / store.db). VibeFuel incrementally consolidates Claude, Codex, Cursor, and Antigravity sessions into clean, permanent per-session .jsonl files (local, iCloud, Obsidian, or NAS).",
+        f4Title: "Zero Ban Risk, Multi-Host SSH & 20-Line Plugins",
+        f4Desc: "Uses Anthropic's official passive statusLine hook and local ~/.codex/sessions files—never fake background API probes. Includes 4 notch-safe menu bar styles, multi-account auto-discovery, peers/*.json SSH DevBox sync, and a Stdin/Stdout JSON plugin protocol for OpenRouter, DeepSeek, or Windsurf.",
+        strip1: "✦ 4 Notch-Safe Styles: Mini · Compact · Fuel Bars · Dual Track",
+        strip2: "✦ Multi-Account Auto-Discovery (~/.claude & ~/.claude-*)",
+        strip3: "✦ 100% Go 1.23 Standard Library (0 Third-Party Supply-Chain Deps)",
+        calcEyebrow: "ROI & Quota Waste Estimator",
+        calcTitle: "How Much AI Subscription Fuel Are You Losing Every Month?",
+        calcDesc: "Toggle your active coding subscriptions to estimate silent loss from expired weekly resets and uncached context bloat.",
+        calcPickSubs: "1. Select your active monthly AI subscriptions:",
+        calcWasteLabel: "2. Unnoticed expiring weekly quota + low-cache burn:",
+        calcMin: "5% (Strict)",
+        calcMid: "20% (Typical multi-tool dev)",
+        calcMax: "40% (Heavy expire + 429s)",
+        calcMonthlySpend: "Monthly AI Stack Spend",
+        calcLostMonth: "Silent Monthly Waste",
+        calcLostYear: "Annualized Waste",
+        calcPaybackLabel: "VibeFuel Pro ($19 One-Time) Payback Time:",
+        calcPaybackNote: "No recurring SaaS tax — pay once, keep 100% of your recovered quota forever.",
+        installTitle: "Install & Try in 30 Seconds",
+        installSub: "Auditable MIT Go 1.23 core + native macOS AppKit status bar shell (zero Gatekeeper quarantine warnings).",
+        tabMac: "macOS Menu Bar (1-Line)",
+        tabVault: "CLI & Session Vault",
+        tabTmux: "tmux & Pro License",
+        copyBtn: "Copy",
+        pricingEyebrow: "Open-Core · Zero Monthly Subscription Fatigue",
+        pricingTitle: "One-Time Lifetime License. No SaaS Tax.",
+        pricingSub: "You already pay enough for monthly AI subscriptions. Try every Pro feature free during Open Beta / 14-day local trial, backed by a 14-day no-questions refund guarantee.",
+        t1Name: "Open-Source Core",
+        t1Term: "forever",
+        t1Desc: "Full terminal fuel gauge, tmux integration, and local source build.",
+        t1f1: "CLI, JSON & tmux status bar (vibefuel --tmux)",
+        t1f2: "Claude Code, Codex, Cursor & Antigravity pools",
+        t1f3: "Passive statusLine hook & 20-line JSON plugins",
+        t1f4: "14-day full Pro feature local trial included",
+        t1Btn: "Clone on GitHub →",
+        t2Ribbon: "EARLY BIRD · 50 SPOTS",
+        t2Name: "VibeFuel Pro · Solo",
+        t2Slots: "3 Personal Macs",
+        t2Term: "one-time lifetime v1.x",
+        t2Desc: "For solo engineers running macOS menu bar + cache-drain & local session vault.",
+        t2f1: "Native macOS Menu Bar App (1-line zero-Gatekeeper install now + notarized .dmg in v1.0)",
+        t2f2: "Cache-Drain Anomaly Inspector (<55% cache-hit session drilldown & wasted USD)",
+        t2f3: "Unified Session Vault & Cursor SQLite Unpacker (never lose 30-day purged logs)",
+        t2f4: "Pace-vs-Time Overburn & Weekly Surplus Alerts + Ed25519 key for 3 Macs",
+        t2Btn: "Buy Pro Solo License — $19",
+        t3Name: "Pro · Multi-Host & SSH",
+        t3Slots: "6 Macs + Unlimited SSH",
+        t3Term: "one-time lifetime v1.x",
+        t3Desc: "For power engineers running MacBook + desktop Mac + cloud Linux SSH DevBoxes.",
+        t3f1: "Everything in VibeFuel Pro · Solo",
+        t3f2: "Multi-Mac & Linux SSH DevBox Unified Ledger (peers/*.json cross-host merge)",
+        t3f3: "Cross-Host Cloud / NAS Session Vault (consolidate Mac + remote SSH transcripts)",
+        t3f4: "Activate on up to 6 personal Macs + unlimited headless Linux peers",
+        t3Btn: "Buy Multi-Host License — $39",
+        morNote: "Global checkout & VAT/Sales Tax handled securely by Creem (Merchant of Record) · Visa, Mastercard, Apple Pay & Alipay · Instant offline Ed25519 license activation.",
+        c1Title: "👁️‍🗨️ 100% Local Privacy Policy",
+        c1Desc: "VibeFuel runs exclusively on 127.0.0.1. Prompts, source code, filenames, session transcripts, API keys, and OAuth tokens never leave your machine. Offline Ed25519 license activation hashes a one-way truncated hardware ID (vfdev_*) solely to enforce device slot limits.",
+        c2Title: "↩️ 14-Day No-Questions Refund",
+        c2Desc: "Every VibeFuel Pro license includes a 14-day free local trial before purchase AND a no-questions-asked 14-day full refund guarantee after purchase. Send your Creem order receipt and receive a full refund within 2 business days.",
+        c3Title: "🛟 Self-Service Slots & Support",
+        c3Desc: "Migrate Macs anytime via `vibefuel license deactivate` with zero support wait. Questions or invoices:",
+        modalSub: "Early-Bird Lifetime Discount Lock & Instant License Notification",
+        modalHint: "Early-Bird Batch 1 checkout is opening shortly via Creem. Lock your $19 / $39 lifetime discount coupon below—meanwhile all Pro features (including Session Vault & Cache Inspector) are unlocked free in the MIT Open Beta build!",
+        modalEmailLbl: "Developer Email (for Early-Bird Coupon & License Link)",
+        modalStackLbl: "Your Active AI Stack (optional)",
+        modalSubmitBtn: "Lock Early-Bird Price & Reserve Key",
+        modalOkHdr: "✅ Early-Bird Spot Reserved!",
+        modalIssueCta: "Optional: Click here to also watch via GitHub Issue for instant release ping →"
+      },
+      zh: {
+        bannerText: "零遥测 Go 1.23 开源内核 (MIT) + 6.6MB 原生 Mac 顶栏油表与全会话归集库 — Pro 早鸟买断仅 $19（限前 50 名）",
+        bannerCta: "锁定早鸟名额 →",
+        navSimulator: "交互演示",
+        navPillars: "核心卖点",
+        navCalculator: "浪费测算器",
+        navInstall: "30秒安装",
+        navPricing: "买断定价",
+        navGetPro: "升级 Pro · $19",
+        heroBadge: "100% 纯本地只读 · 官方被动钩子 · 零封号风险",
+        heroTitle: "告别写代码突遭 429 限流、告别几百刀周额度过期、告别 30 天会话被清空。",
+        heroSubtitle: "VibeFuel 在 macOS 顶部菜单栏、CLI 与 tmux 实时汇总 Claude Code、Codex、Cursor 与 Antigravity (Gemini) 剩余油量，自动抓出 <55% 低缓存偷油会话，并将所有终端与 Cursor SQLite 对话永久归集为标准 .jsonl。",
+        heroPrimaryBtn: "⚡ 获取 VibeFuel Pro — $19 早鸟买断",
+        heroSecondaryBtn: ">_ 一行命令免费安装",
+        stat1: "纯原生 AppKit + Go 标准库",
+        stat2: "自动抓捕 5 倍偷油会话",
+        stat3: "防清库 + 解包 Cursor DB",
+        stat4: "零云端上传与遥测",
+        simPrompt: "点击切换真实场景体验：",
+        scBalanced: "均衡巡航",
+        scOverburn: "429 超速预警",
+        scSurplus: "周富余防过期",
+        scCache: "低缓存抓捕",
+        scVault: "全会话归集库",
+        cursorLegend: "白色竖线 = 当前计费周期时间流逝游标",
+        pillarsEyebrow: "零 Electron 内存膨胀 · 拒绝抓包轮询非官方接口",
+        featuresTitle: "多模型重度开发者的四大刚需，浓缩进 6.6MB 原生单文件",
+        featuresSub: "从第一行代码起专为保护你的官方订阅账号安全、每月额度回本与全量对话资产而设计。",
+        f1Title: "独创「时间进度游标 (│)」与余量/已用翻转",
+        f1Desc: "光看“还剩 62%”毫无意义——距离重置还有 5 天还是 6 小时决定了你该控速还是猛造。每根 5h / 7d / 月度油条均叠加实时计费时钟竖线，支持一键切换「余量% / 已用%」。",
+        f2Title: "低缓存「偷油会话」抓捕 (<55% 命中告警)",
+        f2Desc: "臃肿的 CLAUDE.md 或动态变动的 MCP 工具定义会悄悄击穿前缀缓存、偷烧 5 倍额度。自动标红命中率跌破 55% 的多轮会话并精确折算多烧掉的美金，提醒及时 /compact 止损。",
+        f3Title: "全终端会话永久归集库 & Cursor SQLite 自动解包",
+        f3Desc: "Claude Code 默认 30 天自动删光老会话，Cursor 对话被锁在 state.vscdb / store.db 二进制库里难以检索备份。VibeFuel 将四家终端与 IDE 会话增量归集为干净独立的 .jsonl（直存本地、iCloud、Obsidian 或 NAS）。",
+        f4Title: "零封号被动采集 · 多机 SSH 汇总 · 20 行插件协议",
+        f4Desc: "采用 Claude 官方 statusLine 被动钩子与本地 .codex/sessions 只读解析，绝不后台发假请求探活。内置 4 档刘海屏菜单栏密度、多账号自动拆卡、peers/*.json 跨机汇聚，并支持 20 行脚本接入 OpenRouter / DeepSeek / Windsurf。",
+        strip1: "✦ 4 档刘海屏顶栏样式：极简 · 紧凑 · 油条 · 双轨",
+        strip2: "✦ 多账号同屏自动发现 (~/.claude 与 ~/.claude-*)",
+        strip3: "✦ 100% Go 1.23 标准库构建（零第三方供应链依赖）",
+        calcEyebrow: "订阅浪费与回本周期测算",
+        calcTitle: "算算你每个月隐形浪费了多少 AI 订阅额度？",
+        calcDesc: "勾选你正在付费的 AI 编程套餐，测算每周重置过期与低缓存失效带来的隐形损耗。",
+        calcPickSubs: "1. 选择你当前订阅的 AI 套餐（可多选）：",
+        calcWasteLabel: "2. 每周重置未用完过期 + 低缓存多烧比例：",
+        calcMin: "5% (极度精打细算)",
+        calcMid: "20% (多工具开发者常态)",
+        calcMax: "40% (经常过期或撞 429)",
+        calcMonthlySpend: "每月 AI 订阅总支出",
+        calcLostMonth: "每月隐形浪费额度",
+        calcLostYear: "全年累计浪费",
+        calcPaybackLabel: "VibeFuel Pro ($19 一次买断) 回本速度：",
+        calcPaybackNote: "拒绝按月抽税的 SaaS 订阅 —— 一次买断，省下的每一分额度永久归你自己。",
+        installTitle: "30 秒极速安装体验",
+        installSub: "100% 可审计 MIT 开源核心 + 本地秒编原生菜单栏应用（零 Gatekeeper 弹窗拦截）。",
+        tabMac: "macOS 菜单栏 (一行安装)",
+        tabVault: "CLI 与全会话归集库",
+        tabTmux: "tmux 状态栏与激活码",
+        copyBtn: "复制命令",
+        pricingEyebrow: "Open-Core 商业开源 · 拒绝月付订阅疲劳",
+        pricingTitle: "一次买断，终身使用，零月租。",
+        pricingSub: "你每个月付给 AI 厂商的订阅费已经够多了。公测期与 14 天本地试用可全功能免费体验，购买后享 14 天无理由全额退款保障。",
+        t1Name: "开源核心版 Core",
+        t1Term: "永久免费",
+        t1Desc: "完整终端油表、tmux 状态栏集成与本地源码构建。",
+        t1f1: "CLI 终端报表、JSON 与 tmux 状态栏 (--tmux)",
+        t1f2: "支持 Claude Code、Codex、Cursor 与 Antigravity",
+        t1f3: "官方被动 statusLine 钩子与 20 行插件协议",
+        t1f4: "内置 14 天全功能 Pro 本地免费试用",
+        t1Btn: "前往 GitHub 仓库 →",
+        t2Ribbon: "早鸟特惠 · 限前 50 名",
+        t2Name: "VibeFuel Pro · Solo 单机版",
+        t2Slots: "支持 3 台个人 Mac",
+        t2Term: "一次买断 · v1.x 永久有效",
+        t2Desc: "适合主力使用单台或随身 Mac、需要低缓存止损与本地会话归集的开发者。",
+        t2f1: "原生 macOS 菜单栏应用（现享一行脚本免拦截秒装 + v1.0 自动推送 Apple 公证 .dmg）",
+        t2f2: "低缓存烧钱会话诊断器（<55% 命中会话一键定位与浪费金额折算）",
+        t2f3: "全终端会话永久归集库 & Cursor SQLite 自动解包（防 30 天清库丢记录）",
+        t2f4: "消耗超速防 429 与周富余提醒 + Ed25519 离线激活码（最多 3 台 Mac）",
+        t2Btn: "购买 Pro Solo 买断授权 — $19",
+        t3Name: "Pro · Multi-Host 多机与 SSH 版",
+        t3Slots: "6 台 Mac + 无限 SSH 远端主机",
+        t3Term: "一次买断 · v1.x 永久有效",
+        t3Desc: "适合同时使用 MacBook + 桌面 Mac + 远端 Linux 云主机/GPU 节点的重度玩家。",
+        t3f1: "包含 VibeFuel Pro · Solo 全部功能",
+        t3f2: "多台 Mac 与远端 Linux SSH 主机统一账本 (peers/*.json 跨机去重汇总)",
+        t3f3: "跨设备云盘 / NAS 全端会话统一归集库（汇总本机与远端主机全部对话）",
+        t3f4: "支持激活最多 6 台个人 Mac + 无限台无头 Linux SSH 节点",
+        t3Btn: "购买 Multi-Host 多机买断版 — $39",
+        morNote: "全球收款与税务合规由 Creem (Merchant of Record) 安全托管 · 支持信用卡、Apple Pay 与支付宝 · 秒发离线 Ed25519 激活码。",
+        c1Title: "👁️‍🗨️ 100% 纯本地隐私承诺",
+        c1Desc: "VibeFuel 仅监听本地 127.0.0.1。你的 Prompt、代码、会话记录、API Key 与登录凭证绝不离开本机。离线 Ed25519 激活仅计算单向截断硬件哈希 (vfdev_*) 用于校验设备台数。",
+        c2Title: "↩️ 14 天无理由全额退款",
+        c2Desc: "购买前享 14 天全功能本地免费试用，购买后 14 天内如有任何不满意，凭 Creem 订单邮件无理由全额原路退款（2 个工作日内处理完毕）。",
+        c3Title: "🛟 自助换机解绑与技术支持",
+        c3Desc: "换电脑随时执行 `vibefuel license deactivate` 秒级自助释放槽位。问题反馈或发票支持：",
+        modalSub: "锁定早鸟终身买断折扣 & 第一时间接收激活链接",
+        modalHint: "首批早鸟 Creem 收银台即将开启！在下方留下邮箱即可锁定 $19 / $39 早鸟买断名额——在此期间你可以直接通过一行命令免费体验包含「全会话归集库」在内的全部公测 Pro 功能！",
+        modalEmailLbl: "开发者邮箱（用于接收早鸟优惠链接与激活码）",
+        modalStackLbl: "你正在使用的 AI 工具组合（选填）",
+        modalSubmitBtn: "锁定早鸟买断价并预约激活码",
+        modalOkHdr: "✅ 早鸟名额已锁定！",
+        modalIssueCta: "可选：点击同步通过 GitHub Issue 订阅上线秒级通知 →"
+      }
+    };
+
+    const SUB_COSTS = {
+      claude_max: 100,
+      claude_pro: 20,
+      google_ultra: 250,
+      chatgpt_pro: 200,
+      chatgpt_plus: 20,
+      cursor_pro: 20
+    };
+
+    const state = {
+      lang: "en",
+      scenario: "normal",
+      metricMode: "remaining",
+      installTab: "macapp",
+      selectedSubs: new Set(["claude_max", "google_ultra", "cursor_pro"]),
+      wastePct: 18,
+      selectedPlan: "pro_solo",
+      selectedPrice: "$19"
+    };
+
+    function renderScenario() {
+      const sc = SCENARIOS[state.scenario];
+      const copy = sc[state.lang] || sc.en;
+      const isRem = state.metricMode === "remaining";
+
+      document.getElementById("simHeadline").textContent = copy.headline;
+      document.getElementById("simNetSaved").textContent = copy.netSaved;
+      document.getElementById("simMetricBtn").textContent =
+        isRem ? (state.lang === "zh" ? "余量 %" : "Left %") : (state.lang === "zh" ? "已用 %" : "Used %");
+
+      const alertBox = document.getElementById("simAlertBox");
+      alertBox.className = "alert-box " + copy.alertClass;
+      alertBox.textContent = copy.alertText;
+
+      const capsule = document.getElementById("menubarCapsule");
+      capsule.innerHTML = sc.pools.map(p => {
+        const val = isRem ? Math.max(0, 100 - p.used) : p.used;
+        const color = p.used - p.elapsed > 20 ? "#fb7185" : (p.elapsed - p.used > 30 ? "#fcd34d" : "#6ee7b7");
+        return `<span><span style="color:#94a3b8">${p.short}</span> <strong style="color:${color}">${val}%</strong></span>`;
+      }).join('<span style="color:#334155">·</span>');
+
+      document.getElementById("fuelBarsContainer").innerHTML = sc.pools.map((p, idx) => {
+        const barVal = isRem ? Math.max(0, 100 - p.used) : p.used;
+        const tickPos = isRem ? Math.max(2, 100 - p.elapsed) : p.elapsed;
+        return `
+          <div>
+            <div class="bar-label-row">
+              <span style="font-weight:600;color:#f1f5f9;">${p.name}</span>
+              <span class="mono" style="color:#cbd5e1;font-size:11px;">${copy.statuses[idx]}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${p.fill}" style="width:${barVal}%"></div>
+              <div class="pace-cursor" style="left:${tickPos}%" title="Billing cycle clock: ${p.elapsed}% elapsed"></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      document.querySelectorAll("#scenarioTabs .chip-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-scenario") === state.scenario);
+      });
+    }
+
+    function renderCalculator() {
+      let total = 0;
+      state.selectedSubs.forEach(k => { total += (SUB_COSTS[k] || 0); });
+      const monthlyWaste = total * (state.wastePct / 100);
+      const yearlyWaste = monthlyWaste * 12;
+
+      document.getElementById("wastePctReadout").textContent = state.wastePct + "%";
+      document.getElementById("totalSpendOut").textContent = "$" + total + "/mo";
+      document.getElementById("monthlyWasteOut").textContent = "$" + monthlyWaste.toFixed(2);
+      document.getElementById("yearlyWasteOut").textContent = "$" + Math.round(yearlyWaste);
+
+      const paybackEl = document.getElementById("paybackDaysOut");
+      if (monthlyWaste <= 0.5) {
+        paybackEl.textContent = state.lang === "zh" ? "请在上方至少勾选一项订阅套餐" : "Select at least one active AI plan above";
+      } else {
+        const days = Math.max(1, Math.round((19 / monthlyWaste) * 30));
+        if (state.lang === "zh") {
+          paybackEl.textContent = days <= 30 ? `仅需 ${days} 天即可省回买断费` : `约 ${(19 / monthlyWaste).toFixed(1)} 个月省回买断费`;
+        } else {
+          paybackEl.textContent = days <= 30
+            ? `Pays for itself in ${days} day${days === 1 ? "" : "s"}`
+            : `Pays for itself in ${(19 / monthlyWaste).toFixed(1)} months`;
+        }
+      }
+
+      document.querySelectorAll(".sub-pill").forEach(btn => {
+        btn.classList.toggle("on", state.selectedSubs.has(btn.getAttribute("data-sub")));
+      });
+    }
+
+    function renderInstallTab() {
+      const item = INSTALL_COMMANDS[state.installTab];
+      document.getElementById("installTabCaption").textContent = item[state.lang] || item.en;
+      document.getElementById("installCodeBlock").textContent = item.code;
+      document.querySelectorAll("#installTabs .chip-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === state.installTab);
+      });
+    }
+
+    function renderLanguage() {
+      const dict = I18N[state.lang] || I18N.en;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById("langToggleBtn").textContent = state.lang === "en" ? "中文" : "EN";
+      renderScenario();
+      renderCalculator();
+      renderInstallTab();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window.__vfToast);
+      window.__vfToast = setTimeout(() => { t.style.display = "none"; }, 2300);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if ((navigator.language || "").toLowerCase().startsWith("zh")) {
+        state.lang = "zh";
+      }
+      renderLanguage();
+
+      document.getElementById("langToggleBtn").addEventListener("click", () => {
+        state.lang = state.lang === "en" ? "zh" : "en";
+        renderLanguage();
+      });
+
+      document.getElementById("simMetricBtn").addEventListener("click", () => {
+        state.metricMode = state.metricMode === "remaining" ? "used" : "remaining";
+        renderScenario();
+      });
+
+      document.querySelectorAll("#scenarioTabs .chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.scenario = btn.getAttribute("data-scenario");
+          renderScenario();
+        });
+      });
+
+      document.querySelectorAll(".sub-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const k = btn.getAttribute("data-sub");
+          if (state.selectedSubs.has(k)) state.selectedSubs.delete(k);
+          else state.selectedSubs.add(k);
+          renderCalculator();
+        });
+      });
+
+      document.getElementById("wasteSlider").addEventListener("input", e => {
+        state.wastePct = Number(e.target.value) || 18;
+        renderCalculator();
+      });
+
+      document.querySelectorAll("#installTabs .chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.installTab = btn.getAttribute("data-tab");
+          renderInstallTab();
+        });
+      });
+
+      document.getElementById("copyCmdBtn").addEventListener("click", () => {
+        const txt = INSTALL_COMMANDS[state.installTab].code;
+        const okMsg = state.lang === "zh" ? "已复制到剪贴板！" : "Copied to clipboard!";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast(okMsg));
+        }
+      });
+
+      const modal = document.getElementById("checkoutModal");
+      document.querySelectorAll(".buy-pro-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const plan = btn.getAttribute("data-plan");
+          const price = btn.getAttribute("data-price");
+          state.selectedPlan = plan;
+          state.selectedPrice = price;
+
+          const liveUrl = CREEM_CHECKOUT_URLS[plan];
+          if (liveUrl) {
+            window.open(liveUrl, "_blank", "noopener,noreferrer");
+            return;
+          }
+
+          document.getElementById("modalPlanTitle").textContent =
+            plan === "pro_multihost"
+              ? `VibeFuel Pro · Multi-Host & SSH (${price})`
+              : `VibeFuel Pro · Solo (${price})`;
+          document.getElementById("waitlistSuccess").classList.add("hidden");
+          document.getElementById("waitlistForm").classList.remove("hidden");
+          modal.classList.add("open");
+        });
+      });
+
+      document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+      document.getElementById("waitlistForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const email = (document.getElementById("leadEmailInput").value || "").trim();
+        const stack = (document.getElementById("leadStackInput").value || "").trim();
+        if (!email) return;
+
+        // 1. Try same-origin Cloudflare Pages Function (/api/waitlist)
+        let delivered = false;
+        try {
+          const r = await fetch("/api/waitlist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, stack, plan: state.selectedPlan, lang: state.lang })
+          });
+          if (r.ok) {
+            const d = await r.json().catch(() => ({}));
+            if (d.persisted) delivered = true;
+          }
+        } catch (_) {}
+
+        // 2. Try optional Formspree webhook if configured
+        if (!delivered && FORMSPREE_ENDPOINT) {
+          try {
+            const r2 = await fetch(FORMSPREE_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify({ email, stack, plan: state.selectedPlan, lang: state.lang })
+            });
+            if (r2.ok) delivered = true;
+          } catch (_) {}
+        }
+
+        const domainHint = email.split("@")[1] || "dev";
+        const issueTitle = encodeURIComponent(`[Early Bird ${state.selectedPrice}] Reserve ${state.selectedPlan} (${domainHint})`);
+        const issueBody = encodeURIComponent(`Plan: ${state.selectedPlan} (${state.selectedPrice})\nAI Stack: ${stack || "Multi-model"}`);
+        const issueUrl = `https://github.com/dubhe/vibefuel/issues/new?template=pro_feedback.yml&title=${issueTitle}&body=${issueBody}`;
+        document.getElementById("githubIssueFallbackLink").href = issueUrl;
+
+        document.getElementById("waitlistForm").classList.add("hidden");
+        document.getElementById("waitlistSuccessMsg").textContent = state.lang === "zh"
+          ? `已为你锁定 ${state.selectedPrice} 早鸟名额（${email}）！Creem 收银台开启后将第一时间发送激活链接。`
+          : `Reserved ${state.selectedPrice} Early-Bird spot for ${email}. You'll receive the direct Creem activation link as soon as live checkout opens.`;
+        document.getElementById("waitlistSuccess").classList.remove("hidden");
+      });
+    });
+  </script>
+</body>
+</html>

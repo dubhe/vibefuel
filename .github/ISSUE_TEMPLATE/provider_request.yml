@@ -1,0 +1,25 @@
+name: "🔌 Request a New AI Provider"
+description: "Vote for the next AI coding tool or API platform VibeFuel should support natively"
+title: "[Provider]: "
+labels: ["enhancement", "provider-request"]
+body:
+  - type: dropdown
+    id: provider_name
+    attributes:
+      label: Which AI subscription or API platform do you want?
+      options:
+        - "Windsurf (Codeium)"
+        - "GitHub Copilot"
+        - "OpenRouter"
+        - "Cline / Roo Code"
+        - "DeepSeek API"
+        - "Anthropic Console API"
+        - "OpenAI Platform API"
+        - "Other (specify below)"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: How do you use it & what quota metric matters most to you?
+      placeholder: "e.g., Monthly fast credits left, rolling 5h limit, prepaid balance..."
