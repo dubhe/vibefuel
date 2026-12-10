@@ -37,7 +37,7 @@ const (
 
 	// DefaultPublicKeyHex is the 32-byte Ed25519 public key used for <0.1ms offline lease verification.
 	// The matching signing private key lives exclusively in Cloudflare Pages Function secrets.
-	DefaultPublicKeyHex = "b8d2b3a965c2842927c57eba8d3bf49042e4cf1e9935f230dd1ec3e3492b0268"
+	DefaultPublicKeyHex = "e1b5a3979285ab97558209ecafab0e5995795fef4ef0979a57703c160d26f14f"
 
 	DefaultSiteOrigin = "https://vibefuel.pages.dev"
 )

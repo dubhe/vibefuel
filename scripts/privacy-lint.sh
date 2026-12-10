@@ -36,8 +36,11 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
   fi
 fi
 
-# Collect tracked + untracked non-ignored text files (excluding .git and bin/dist)
-mapfile -t FILES < <(
+# Collect tracked + untracked non-ignored text files (compatible with macOS Bash 3.2 & Linux Bash 5+)
+FILES=()
+while IFS= read -r line; do
+  [[ -n "$line" ]] && FILES+=("$line")
+done < <(
   find . -type f \
     -not -path './.git/*' \
     -not -path './bin/*' \

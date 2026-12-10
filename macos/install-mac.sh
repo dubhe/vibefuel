@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin:$PATH"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "This installer builds VibeFuel.app on macOS (Darwin)." >&2
@@ -12,6 +13,7 @@ if ! command -v clang >/dev/null 2>&1; then
   exit 1
 fi
 
+REPO_GIT_URL="${VIBEFUEL_GIT_URL:-https://github.com/dubhe/vibefuel.git}"
 REPO_RAW_BASE="${VIBEFUEL_RAW_BASE:-https://raw.githubusercontent.com/dubhe/vibefuel/main}"
 REPO_REL_BASE="${VIBEFUEL_RELEASE_BASE:-https://github.com/dubhe/vibefuel/releases/latest/download}"
 
@@ -48,14 +50,20 @@ else
       exit 1
       ;;
   esac
-  echo "==> Downloading prebuilt $ASSET binary from GitHub Releases (no local Go compiler needed)..."
-  if ! curl -fsSL "$REPO_REL_BASE/$ASSET" -o "$TMP_WORK/vibefuel"; then
-    echo "Failed to download $REPO_REL_BASE/$ASSET." >&2
-    echo "Tip: install Go ('brew install go') and run ./macos/install-mac.sh from a git clone." >&2
+  echo "==> Downloading prebuilt $ASSET binary from GitHub Releases..."
+  if curl -fsSL "$REPO_REL_BASE/$ASSET" -o "$TMP_WORK/vibefuel" 2>/dev/null; then
+    xattr -c "$TMP_WORK/vibefuel" 2>/dev/null || true
+    mv "$TMP_WORK/vibefuel" "$BIN_DIR/vibefuel"
+  elif command -v go >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
+    echo "==> No prebuilt release binary found yet; building cleanly from MIT source with local Go..."
+    git clone --depth 1 "$REPO_GIT_URL" "$TMP_WORK/src"
+    ROOT_DIR="$TMP_WORK/src"
+    (cd "$ROOT_DIR" && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$BIN_DIR/vibefuel" ./cmd/vibefuel)
+  else
+    echo "Failed to download $REPO_REL_BASE/$ASSET and local Go compiler was not found." >&2
+    echo "Tip: install Go ('brew install go') and re-run this installer." >&2
     exit 1
   fi
-  xattr -c "$TMP_WORK/vibefuel" 2>/dev/null || true
-  mv "$TMP_WORK/vibefuel" "$BIN_DIR/vibefuel"
 fi
 
 chmod 755 "$BIN_DIR/vibefuel"
